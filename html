@@ -1,0 +1,2123 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Dziennik Elektroniczny</title>
+    <style>
+        :root {
+            --bg: #000000;
+            --card-bg: rgba(44, 44, 46, 0.75);
+            --card-border: rgba(255, 255, 255, 0.08);
+            --text: #ffffff;
+            --text-secondary: #8e8e93;
+            --accent: #0a84ff;
+            --danger: #ff453a;
+            --success: #30d158;
+            --warning: #ff9f0a;
+            --radius: 20px;
+            --radius-sm: 14px;
+            --blur: 28px;
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+            --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            --delete-width: 84px;
+            --header-bg: rgba(0, 0, 0, 0.75);
+            /* Desktop palette */
+            --desk-bg: #0f1117;
+            --desk-sidebar: #161b22;
+            --desk-panel: #1c2128;
+            --desk-border: #30363d;
+            --desk-hover: #21262d;
+            --desk-text: #e6edf3;
+            --desk-muted: #8b949e;
+            --desk-accent: #58a6ff;
+            --desk-success: #3fb950;
+            --desk-danger: #f85149;
+            --desk-warning: #d29922;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        html, body {
+            height: 100%;
+            font-family: var(--font);
+            background: #000;
+            color: var(--text);
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            background:
+                radial-gradient(ellipse 120% 80% at 10% -20%, rgba(10, 132, 255, 0.12), transparent 50%),
+                radial-gradient(ellipse 100% 60% at 90% 10%, rgba(191, 90, 242, 0.08), transparent 45%),
+                #000;
+            min-height: 100dvh;
+        }
+
+        .glass {
+            background: var(--card-bg);
+            backdrop-filter: blur(var(--blur)) saturate(160%);
+            -webkit-backdrop-filter: blur(var(--blur)) saturate(160%);
+            border: 1px solid var(--card-border);
+        }
+
+        /* ========== MOBILE APP SHELL ========== */
+        .app {
+            max-width: 480px;
+            margin: 0 auto;
+            min-height: 100dvh;
+            padding-bottom: calc(24px + var(--safe-bottom));
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 20px;
+            padding-top: calc(12px + var(--safe-top));
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background: var(--header-bg);
+            backdrop-filter: blur(24px) saturate(180%);
+            -webkit-backdrop-filter: blur(24px) saturate(180%);
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+        }
+
+        .header h1 {
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: -0.4px;
+            flex: 1;
+            text-align: center;
+        }
+        .header.home-header h1 { font-size: 28px; text-align: left; }
+
+        .back-btn, .icon-btn {
+            width: 36px; height: 36px; min-width: 36px;
+            border-radius: 50%; border: none;
+            background: rgba(120,120,128,0.28);
+            color: var(--accent);
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer;
+            font-size: 20px; font-weight: 600;
+            transition: transform 0.2s cubic-bezier(0.34,1.56,0.64,1);
+        }
+        .back-btn:active, .icon-btn:active { transform: scale(0.88); }
+
+        .page { display: none; padding: 12px 20px 40px; animation: pageIn 0.35s cubic-bezier(0.22,1,0.36,1) forwards; }
+        .page.active { display: block; }
+        @keyframes pageIn {
+            from { opacity: 0; transform: translateY(12px) scale(0.98); }
+            to   { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .profile-card {
+            display: flex; align-items: center; gap: 14px;
+            padding: 14px 16px; border-radius: var(--radius-sm);
+            margin-bottom: 16px; cursor: pointer;
+        }
+        .profile-avatar {
+            width: 48px; height: 48px; border-radius: 50%;
+            background: linear-gradient(135deg, #0a84ff, #bf5af2);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px; font-weight: 700; color: white; flex-shrink: 0;
+        }
+        .profile-info { flex: 1; min-width: 0; }
+        .profile-name { font-size: 17px; font-weight: 600; }
+        .profile-meta { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+
+        .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 8px; }
+
+        .tile {
+            aspect-ratio: 1.05; border-radius: var(--radius); padding: 18px;
+            display: flex; flex-direction: column; justify-content: space-between;
+            cursor: pointer; position: relative; overflow: hidden;
+            transition: transform 0.28s cubic-bezier(0.34,1.56,0.64,1);
+        }
+        .tile:active { transform: scale(0.94); }
+        .tile .icon { font-size: 32px; }
+        .tile .label { font-size: 16px; font-weight: 600; }
+        .tile .sub { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+
+        .tile.frekwencja { background: linear-gradient(160deg, rgba(10,132,255,0.22), rgba(10,132,255,0.06)); }
+        .tile.oceny      { background: linear-gradient(160deg, rgba(48,209,88,0.22), rgba(48,209,88,0.06)); }
+        .tile.plan       { background: linear-gradient(160deg, rgba(255,159,10,0.22), rgba(255,159,10,0.06)); }
+        .tile.przedmioty { background: linear-gradient(160deg, rgba(191,90,242,0.22), rgba(191,90,242,0.06)); }
+        .tile.uwagi      { background: linear-gradient(160deg, rgba(255,69,58,0.18), rgba(48,209,88,0.12)); }
+        .tile.zadania    { background: linear-gradient(160deg, rgba(100,210,255,0.22), rgba(100,210,255,0.06)); }
+        .tile.sprawdziany{ background: linear-gradient(160deg, rgba(255,214,10,0.22), rgba(255,214,10,0.06)); }
+        .tile.notatki    { background: linear-gradient(160deg, rgba(172,142,255,0.22), rgba(172,142,255,0.06)); }
+
+        .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 16px; scrollbar-width: none; }
+        .chips::-webkit-scrollbar { display: none; }
+        .chip {
+            flex-shrink: 0; padding: 8px 16px; border-radius: 20px; border: none;
+            background: rgba(120,120,128,0.24); color: var(--text);
+            font-size: 14px; font-weight: 500; cursor: pointer;
+        }
+        .chip.active { background: var(--accent); color: white; }
+
+        .swipe-item { position: relative; margin-bottom: 10px; border-radius: var(--radius-sm); overflow: hidden; }
+        .swipe-actions {
+            position: absolute; top: 0; right: 0; bottom: 0; width: var(--delete-width);
+            display: flex; align-items: stretch; justify-content: flex-end; z-index: 1;
+        }
+        .swipe-delete-btn {
+            width: var(--delete-width); background: transparent; color: var(--danger);
+            border: none; font-size: 15px; font-weight: 600;
+            display: flex; align-items: center; justify-content: center; cursor: pointer;
+        }
+        .swipe-content {
+            position: relative; z-index: 2;
+            background: var(--card-bg);
+            backdrop-filter: blur(var(--blur)) saturate(160%);
+            -webkit-backdrop-filter: blur(var(--blur)) saturate(160%);
+            border: 1px solid var(--card-border);
+            border-radius: var(--radius-sm);
+            transition: transform 0.35s cubic-bezier(0.25,0.8,0.25,1);
+            touch-action: pan-y;
+        }
+        .swipe-content.swiping { transition: none; }
+        .swipe-content.open { transform: translateX(calc(-1 * var(--delete-width))); }
+        .swipe-item.removing { transition: height 0.32s ease, opacity 0.28s ease; overflow: hidden; }
+        .swipe-item.removing .swipe-content { transform: translateX(-120%) !important; opacity: 0; }
+
+        .grades-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .grade-card { padding: 14px; position: relative; cursor: pointer; background: transparent; }
+        .grade-value { font-size: 28px; font-weight: 700; letter-spacing: -1px; }
+        .grade-meta { font-size: 12px; color: var(--text-secondary); margin-top: 6px; }
+        .grade-weight {
+            position: absolute; top: 10px; right: 12px; font-size: 11px; font-weight: 600;
+            color: var(--text-secondary); background: rgba(255,255,255,0.08);
+            padding: 2px 7px; border-radius: 8px;
+        }
+
+        .att-row { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; cursor: pointer; }
+        .att-date { font-weight: 600; font-size: 15px; }
+        .att-status { font-size: 13px; font-weight: 600; padding: 5px 12px; border-radius: 12px; }
+        .status-obecnosc { background: rgba(48,209,88,0.18); color: #30d158; }
+        .status-nieobecnosc { background: rgba(255,69,58,0.18); color: #ff453a; }
+        .status-spoznienie { background: rgba(255,159,10,0.18); color: #ff9f0a; }
+        .status-usprawiedliwiona { background: rgba(10,132,255,0.18); color: #0a84ff; }
+
+        .timetable { display: flex; flex-direction: column; gap: 12px; }
+        .day-block {
+            border-radius: var(--radius); overflow: hidden;
+            background: var(--card-bg); border: 1px solid var(--card-border);
+        }
+        .day-header { padding: 12px 16px; font-weight: 600; font-size: 15px; background: rgba(255,255,255,0.04); }
+        .lesson { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-top: 1px solid rgba(255,255,255,0.05); cursor: pointer; }
+        .lesson-time { font-size: 13px; color: var(--text-secondary); min-width: 72px; }
+        .lesson-name { font-weight: 500; font-size: 15px; }
+        .lesson-room { font-size: 12px; color: var(--text-secondary); margin-left: auto; }
+
+        .subject-item { display: flex; align-items: center; justify-content: space-between; padding: 16px; cursor: pointer; }
+        .subject-name { font-weight: 600; font-size: 16px; }
+        .subject-avg { font-size: 14px; color: var(--text-secondary); }
+
+        .remark-row, .task-row, .test-row, .note-row {
+            display: flex; flex-direction: column; gap: 6px;
+            padding: 14px 16px; cursor: pointer;
+        }
+        .remark-top, .task-top, .test-top {
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        }
+        .remark-type, .task-status, .test-type {
+            font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 10px;
+            text-transform: uppercase; letter-spacing: 0.3px;
+        }
+        .type-uwaga { background: rgba(255,69,58,0.18); color: #ff453a; }
+        .type-pochwala { background: rgba(48,209,88,0.18); color: #30d158; }
+        .status-todo { background: rgba(255,159,10,0.18); color: #ff9f0a; }
+        .status-done { background: rgba(48,209,88,0.18); color: #30d158; }
+        .type-sprawdzian { background: rgba(255,69,58,0.18); color: #ff453a; }
+        .type-kartkowka { background: rgba(255,159,10,0.18); color: #ff9f0a; }
+        .type-odpowiedz { background: rgba(10,132,255,0.18); color: #0a84ff; }
+        .type-inne { background: rgba(120,120,128,0.24); color: var(--text-secondary); }
+
+        .remark-date, .task-date, .test-date { font-size: 13px; color: var(--text-secondary); }
+        .remark-text, .task-text, .test-text, .note-text {
+            font-size: 15px; font-weight: 500; line-height: 1.35;
+            word-break: break-word;
+        }
+        .remark-meta, .task-meta, .test-meta, .note-meta {
+            font-size: 12px; color: var(--text-secondary); margin-top: 2px;
+        }
+        .task-done-text { text-decoration: line-through; opacity: 0.55; }
+
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; font-size: 13px; font-weight: 500; color: var(--text-secondary); margin-bottom: 6px; }
+        .form-group input, .form-group textarea {
+            width: 100%; padding: 12px 14px; border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.1); background: rgba(120,120,128,0.2);
+            font-size: 16px; color: var(--text); outline: none; font-family: inherit;
+        }
+        .form-group input:focus, .form-group textarea:focus { border-color: var(--accent); background: rgba(10,132,255,0.12); }
+        .form-group textarea { min-height: 90px; resize: vertical; }
+
+        .custom-select {
+            width: 100%; padding: 12px 14px; border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.1); background: rgba(120,120,128,0.2);
+            font-size: 16px; color: var(--text); display: flex; align-items: center; justify-content: space-between;
+            cursor: pointer; user-select: none;
+        }
+        .custom-select .chevron { color: var(--text-secondary); font-size: 14px; }
+
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.55);
+            backdrop-filter: blur(10px); z-index: 100;
+            display: flex; align-items: flex-end; justify-content: center;
+            opacity: 0; pointer-events: none; transition: opacity 0.3s;
+        }
+        .modal-overlay.open { opacity: 1; pointer-events: auto; }
+
+        .modal {
+            width: 100%; max-width: 480px;
+            background: rgba(28,28,30,0.95);
+            backdrop-filter: blur(40px);
+            border-radius: 24px 24px 0 0;
+            padding: 20px 20px calc(24px + var(--safe-bottom));
+            transform: translateY(100%);
+            transition: transform 0.35s cubic-bezier(0.32,0.72,0,1);
+            max-height: 85dvh; overflow-y: auto;
+        }
+        .modal-overlay.open .modal { transform: translateY(0); }
+
+        .modal-handle { width: 36px; height: 5px; background: rgba(255,255,255,0.2); border-radius: 3px; margin: 0 auto 16px; }
+        .modal h2 { font-size: 20px; font-weight: 700; margin-bottom: 20px; text-align: center; }
+
+        .modal-actions { display: flex; gap: 10px; margin-top: 24px; }
+        .btn {
+            flex: 1; padding: 14px; border-radius: 14px; border: none;
+            font-size: 16px; font-weight: 600; cursor: pointer;
+        }
+        .btn-primary { background: var(--accent); color: white; }
+        .btn-secondary { background: rgba(120,120,128,0.28); color: var(--text); }
+        .btn-danger { background: rgba(255,69,58,0.18); color: var(--danger); }
+
+        .picker-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.55);
+            backdrop-filter: blur(8px); z-index: 200;
+            display: flex; align-items: flex-end; justify-content: center;
+            opacity: 0; pointer-events: none; transition: opacity 0.28s;
+        }
+        .picker-overlay.open { opacity: 1; pointer-events: auto; }
+
+        .picker-sheet {
+            width: 100%; max-width: 480px;
+            background: rgba(28,28,30,0.96);
+            backdrop-filter: blur(40px);
+            border-radius: 20px 20px 0 0;
+            padding: 12px 0 calc(16px + var(--safe-bottom));
+            transform: translateY(100%);
+            transition: transform 0.35s cubic-bezier(0.32,0.72,0,1);
+            max-height: 70dvh; display: flex; flex-direction: column;
+        }
+        .picker-overlay.open .picker-sheet { transform: translateY(0); }
+
+        .picker-handle { width: 36px; height: 5px; background: rgba(255,255,255,0.2); border-radius: 3px; margin: 0 auto 8px; }
+        .picker-title { text-align: center; font-size: 13px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; padding: 4px 20px 12px; }
+        .picker-list { overflow-y: auto; flex: 1; padding: 0 12px; }
+        .picker-option {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 14px 16px; border-radius: 12px; font-size: 17px; font-weight: 500; cursor: pointer;
+        }
+        .picker-option.selected { color: var(--accent); font-weight: 600; }
+        .picker-option .check { color: var(--accent); font-size: 18px; opacity: 0; }
+        .picker-option.selected .check { opacity: 1; }
+        .picker-cancel {
+            margin: 12px 16px 0; padding: 14px; border-radius: 14px; border: none;
+            background: rgba(120,120,128,0.28); font-size: 17px; font-weight: 600; color: var(--text); cursor: pointer;
+        }
+
+        .empty { text-align: center; padding: 48px 20px; color: var(--text-secondary); }
+        .empty-icon { font-size: 48px; margin-bottom: 12px; opacity: 0.45; }
+
+        .stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+        .stat-card { padding: 14px; border-radius: var(--radius-sm); text-align: center; }
+        .stat-value { font-size: 22px; font-weight: 700; }
+        .stat-label { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+
+        .cloud-bar { display: flex; gap: 10px; margin-bottom: 16px; }
+        .cloud-btn {
+            flex: 1; padding: 12px; border-radius: 14px;
+            border: 1px solid rgba(255,255,255,0.1); background: rgba(120,120,128,0.18);
+            color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+        }
+
+        .toast {
+            position: fixed; bottom: calc(30px + var(--safe-bottom)); left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: rgba(30,30,32,0.95); color: white;
+            padding: 10px 20px; border-radius: 20px; font-size: 14px; font-weight: 500;
+            opacity: 0; pointer-events: none; transition: all 0.3s; z-index: 300;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+        /* ========== DESKTOP SHELL (hidden on mobile) ========== */
+        .desk {
+            display: none;
+        }
+
+        /* ========== DESKTOP LAYOUT ≥ 900px ========== */
+        @media (min-width: 900px) {
+            body {
+                background: var(--desk-bg);
+                overflow: hidden;
+            }
+
+            .app { display: none !important; }
+
+            .desk {
+                display: flex;
+                height: 100vh;
+                width: 100%;
+                color: var(--desk-text);
+                font-size: 14px;
+            }
+
+            /* Sidebar */
+            .desk-sidebar {
+                width: 240px;
+                flex-shrink: 0;
+                background: var(--desk-sidebar);
+                border-right: 1px solid var(--desk-border);
+                display: flex;
+                flex-direction: column;
+                padding: 20px 12px;
+            }
+
+            .desk-logo {
+                font-size: 18px;
+                font-weight: 700;
+                letter-spacing: -0.3px;
+                padding: 4px 12px 20px;
+                color: var(--desk-text);
+            }
+            /* logo accent removed */
+
+            .desk-nav {
+                display: flex;
+                flex-direction: column;
+                gap: 2px;
+                flex: 1;
+            }
+
+            .desk-nav-item {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                padding: 10px 12px;
+                border-radius: 8px;
+                border: none;
+                background: transparent;
+                color: var(--desk-muted);
+                font-size: 14px;
+                font-weight: 500;
+                cursor: pointer;
+                text-align: left;
+                width: 100%;
+                transition: background 0.15s, color 0.15s;
+            }
+            .desk-nav-item:hover { background: var(--desk-hover); color: var(--desk-text); }
+            .desk-nav-item.active {
+                background: rgba(88, 166, 255, 0.12);
+                color: var(--desk-accent);
+            }
+            .desk-nav-item .nav-icon { font-size: 18px; width: 24px; text-align: center; }
+            .desk-nav-item .nav-badge {
+                margin-left: auto;
+                font-size: 11px;
+                font-weight: 600;
+                background: var(--desk-hover);
+                color: var(--desk-muted);
+                padding: 2px 7px;
+                border-radius: 10px;
+            }
+            .desk-nav-item.active .nav-badge {
+                background: rgba(88, 166, 255, 0.2);
+                color: var(--desk-accent);
+            }
+
+            .desk-sidebar-footer {
+                padding-top: 12px;
+                border-top: 1px solid var(--desk-border);
+                display: flex;
+                flex-direction: column;
+                gap: 4px;
+            }
+
+            /* Main area */
+            .desk-main {
+                flex: 1;
+                display: flex;
+                flex-direction: column;
+                min-width: 0;
+                overflow: hidden;
+            }
+
+            .desk-topbar {
+                height: 56px;
+                flex-shrink: 0;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                padding: 0 28px;
+                border-bottom: 1px solid var(--desk-border);
+                background: var(--desk-sidebar);
+            }
+
+            .desk-topbar-title {
+                font-size: 16px;
+                font-weight: 600;
+            }
+
+            .desk-topbar-actions {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+            }
+
+            .desk-btn {
+                padding: 7px 14px;
+                border-radius: 6px;
+                border: 1px solid var(--desk-border);
+                background: var(--desk-panel);
+                color: var(--desk-text);
+                font-size: 13px;
+                font-weight: 500;
+                cursor: pointer;
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                transition: background 0.15s, border-color 0.15s;
+            }
+            .desk-btn:hover { background: var(--desk-hover); border-color: #484f58; }
+            .desk-btn-primary {
+                background: var(--desk-accent);
+                border-color: var(--desk-accent);
+                color: #0d1117;
+            }
+            .desk-btn-primary:hover { background: #79b8ff; border-color: #79b8ff; }
+
+            .desk-profile-chip {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                padding: 4px 10px 4px 4px;
+                border-radius: 20px;
+                border: 1px solid var(--desk-border);
+                background: var(--desk-panel);
+                cursor: pointer;
+            }
+            .desk-profile-chip:hover { border-color: #484f58; }
+            .desk-avatar-sm {
+                width: 28px; height: 28px; border-radius: 50%;
+                background: linear-gradient(135deg, #58a6ff, #a371f7);
+                display: flex; align-items: center; justify-content: center;
+                font-size: 12px; font-weight: 700; color: white;
+            }
+            .desk-profile-name { font-size: 13px; font-weight: 500; }
+
+            /* Content */
+            .desk-content {
+                flex: 1;
+                overflow-y: auto;
+                padding: 24px 28px 40px;
+            }
+
+            .desk-view { display: none; }
+            .desk-view.active { display: block; animation: deskFade 0.2s ease; }
+            @keyframes deskFade {
+                from { opacity: 0; }
+                to { opacity: 1; }
+            }
+
+            /* Dashboard home */
+            .desk-dash-grid {
+                display: grid;
+                grid-template-columns: repeat(4, 1fr);
+                gap: 16px;
+                margin-bottom: 28px;
+            }
+            .desk-stat {
+                background: var(--desk-panel);
+                border: 1px solid var(--desk-border);
+                border-radius: 10px;
+                padding: 18px 20px;
+            }
+            .desk-stat-label {
+                font-size: 12px;
+                color: var(--desk-muted);
+                font-weight: 500;
+                text-transform: uppercase;
+                letter-spacing: 0.4px;
+                margin-bottom: 8px;
+            }
+            .desk-stat-value {
+                font-size: 28px;
+                font-weight: 700;
+                letter-spacing: -0.5px;
+            }
+            .desk-stat-hint {
+                font-size: 12px;
+                color: var(--desk-muted);
+                margin-top: 4px;
+            }
+
+            .desk-panels {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 16px;
+            }
+            .desk-panel {
+                background: var(--desk-panel);
+                border: 1px solid var(--desk-border);
+                border-radius: 10px;
+                overflow: hidden;
+            }
+            .desk-panel-header {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                padding: 14px 18px;
+                border-bottom: 1px solid var(--desk-border);
+                font-weight: 600;
+                font-size: 14px;
+            }
+            .desk-panel-body { padding: 8px 0; max-height: 320px; overflow-y: auto; }
+            .desk-panel-empty {
+                padding: 32px 18px;
+                text-align: center;
+                color: var(--desk-muted);
+                font-size: 13px;
+            }
+
+            .desk-list-row {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                padding: 10px 18px;
+                cursor: pointer;
+                transition: background 0.12s;
+            }
+            .desk-list-row:hover { background: var(--desk-hover); }
+            .desk-list-main { flex: 1; min-width: 0; }
+            .desk-list-title { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            .desk-list-sub { font-size: 12px; color: var(--desk-muted); margin-top: 2px; }
+            .desk-list-right { text-align: right; flex-shrink: 0; }
+            .desk-badge {
+                display: inline-block;
+                font-size: 11px;
+                font-weight: 600;
+                padding: 3px 8px;
+                border-radius: 6px;
+            }
+            .desk-badge-success { background: rgba(63,185,80,0.15); color: var(--desk-success); }
+            .desk-badge-danger { background: rgba(248,81,73,0.15); color: var(--desk-danger); }
+            .desk-badge-warning { background: rgba(210,153,34,0.15); color: var(--desk-warning); }
+            .desk-badge-info { background: rgba(88,166,255,0.15); color: var(--desk-accent); }
+            .desk-badge-muted { background: rgba(139,148,158,0.15); color: var(--desk-muted); }
+
+            /* Tables */
+            .desk-toolbar {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                margin-bottom: 16px;
+                flex-wrap: wrap;
+            }
+            .desk-filters {
+                display: flex;
+                gap: 6px;
+                flex-wrap: wrap;
+                flex: 1;
+            }
+            .desk-filter {
+                padding: 6px 12px;
+                border-radius: 6px;
+                border: 1px solid var(--desk-border);
+                background: transparent;
+                color: var(--desk-muted);
+                font-size: 13px;
+                cursor: pointer;
+            }
+            .desk-filter:hover { color: var(--desk-text); border-color: #484f58; }
+            .desk-filter.active {
+                background: rgba(88,166,255,0.12);
+                border-color: var(--desk-accent);
+                color: var(--desk-accent);
+            }
+
+            .desk-table-wrap {
+                background: var(--desk-panel);
+                border: 1px solid var(--desk-border);
+                border-radius: 10px;
+                overflow: hidden;
+            }
+            .desk-table {
+                width: 100%;
+                border-collapse: collapse;
+            }
+            .desk-table th {
+                text-align: left;
+                padding: 12px 16px;
+                font-size: 12px;
+                font-weight: 600;
+                color: var(--desk-muted);
+                text-transform: uppercase;
+                letter-spacing: 0.3px;
+                background: rgba(0,0,0,0.2);
+                border-bottom: 1px solid var(--desk-border);
+            }
+            .desk-table td {
+                padding: 12px 16px;
+                border-bottom: 1px solid var(--desk-border);
+                vertical-align: middle;
+            }
+            .desk-table tr:last-child td { border-bottom: none; }
+            .desk-table tbody tr {
+                cursor: pointer;
+                transition: background 0.12s;
+            }
+            .desk-table tbody tr:hover { background: var(--desk-hover); }
+            .desk-table .grade-num {
+                font-size: 18px;
+                font-weight: 700;
+            }
+            .desk-actions-cell {
+                text-align: right;
+                white-space: nowrap;
+            }
+            .desk-icon-btn {
+                width: 30px; height: 30px;
+                border-radius: 6px;
+                border: none;
+                background: transparent;
+                color: var(--desk-muted);
+                cursor: pointer;
+                font-size: 14px;
+            }
+            .desk-icon-btn:hover { background: var(--desk-hover); color: var(--desk-text); }
+            .desk-icon-btn.danger:hover { color: var(--desk-danger); }
+
+            /* Timetable desktop */
+            .desk-tt-grid {
+                display: grid;
+                grid-template-columns: repeat(5, 1fr);
+                gap: 12px;
+            }
+            .desk-tt-day {
+                background: var(--desk-panel);
+                border: 1px solid var(--desk-border);
+                border-radius: 10px;
+                overflow: hidden;
+                min-height: 200px;
+            }
+            .desk-tt-day-header {
+                padding: 12px 14px;
+                font-weight: 600;
+                font-size: 13px;
+                border-bottom: 1px solid var(--desk-border);
+                background: rgba(0,0,0,0.15);
+            }
+            .desk-tt-lesson {
+                padding: 10px 14px;
+                border-bottom: 1px solid var(--desk-border);
+                cursor: pointer;
+            }
+            .desk-tt-lesson:last-child { border-bottom: none; }
+            .desk-tt-lesson:hover { background: var(--desk-hover); }
+            .desk-tt-time { font-size: 11px; color: var(--desk-muted); }
+            .desk-tt-name { font-weight: 500; margin-top: 2px; }
+            .desk-tt-room { font-size: 11px; color: var(--desk-muted); margin-top: 2px; }
+
+            /* Subjects cards */
+            .desk-subjects-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+                gap: 12px;
+            }
+            .desk-subject-card {
+                background: var(--desk-panel);
+                border: 1px solid var(--desk-border);
+                border-radius: 10px;
+                padding: 18px;
+                cursor: pointer;
+                transition: border-color 0.15s;
+            }
+            .desk-subject-card:hover { border-color: #484f58; }
+            .desk-subject-card h3 { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+            .desk-subject-card .avg {
+                font-size: 24px;
+                font-weight: 700;
+                color: var(--desk-accent);
+            }
+            .desk-subject-card .meta { font-size: 12px; color: var(--desk-muted); margin-top: 4px; }
+
+            /* Modal desktop adjustments */
+            .modal-overlay {
+                align-items: center;
+            }
+            .modal {
+                border-radius: 12px;
+                max-width: 440px;
+                transform: scale(0.96) translateY(12px);
+                max-height: 80vh;
+                background: var(--desk-panel);
+                border: 1px solid var(--desk-border);
+            }
+            .modal-overlay.open .modal { transform: scale(1) translateY(0); }
+            .modal-handle { display: none; }
+            .modal h2 { text-align: left; font-size: 18px; }
+
+            .picker-overlay { align-items: center; }
+            .picker-sheet {
+                border-radius: 12px;
+                max-width: 360px;
+                transform: scale(0.96);
+                max-height: 60vh;
+                background: var(--desk-panel);
+                border: 1px solid var(--desk-border);
+            }
+            .picker-overlay.open .picker-sheet { transform: scale(1); }
+            .picker-handle { display: none; }
+
+            .toast {
+                bottom: 28px;
+                background: var(--desk-panel);
+                border: 1px solid var(--desk-border);
+            }
+
+            .form-group input, .form-group textarea, .custom-select {
+                background: var(--desk-bg);
+                border-color: var(--desk-border);
+                border-radius: 8px;
+            }
+            .form-group input:focus, .form-group textarea:focus {
+                border-color: var(--desk-accent);
+                background: var(--desk-bg);
+            }
+            .btn { border-radius: 8px; padding: 11px; font-size: 14px; }
+            .btn-primary { background: var(--desk-accent); color: #0d1117; }
+            .btn-secondary { background: var(--desk-hover); }
+            .btn-danger { background: rgba(248,81,73,0.15); color: var(--desk-danger); }
+        }
+
+
+        .ico {
+            width: 1em; height: 1em;
+            display: inline-block;
+            vertical-align: -0.15em;
+            flex-shrink: 0;
+        }
+        .tile .icon .ico { width: 32px; height: 32px; }
+        .tile .icon { display: flex; align-items: center; }
+        .nav-icon .ico { width: 18px; height: 18px; }
+        .nav-icon { display: inline-flex; align-items: center; justify-content: center; width: 24px; }
+        .icon-btn .ico { width: 18px; height: 18px; }
+        .cloud-btn .ico { width: 16px; height: 16px; }
+        .empty-icon .ico { width: 48px; height: 48px; opacity: 0.45; }
+        .empty-icon { display: flex; justify-content: center; margin-bottom: 12px; }
+        .desk-btn .ico { width: 14px; height: 14px; }
+        .desk-icon-btn .ico { width: 16px; height: 16px; }
+        .desk-logo .ico { width: 20px; height: 20px; margin-right: 6px; vertical-align: -3px; }
+
+        @media (min-width: 1200px) {
+            .desk-sidebar { width: 260px; }
+            .desk-content { padding: 28px 36px 48px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- ========== MOBILE UI ========== -->
+    <div class="app">
+        <div id="page-home" class="page active">
+            <div class="header home-header">
+                <h1>Dziennik</h1>
+                <button class="icon-btn" onclick="openModal('profile')" title="Profil"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></button>
+            </div>
+            <div class="profile-card glass" onclick="openModal('profile')">
+                <div class="profile-avatar" id="profile-avatar">U</div>
+                <div class="profile-info">
+                    <div class="profile-name" id="profile-name">Uczeń</div>
+                    <div class="profile-meta" id="profile-meta">Kliknij, aby uzupełnić profil</div>
+                </div>
+                <div style="color:var(--text-secondary);font-size:18px">›</div>
+            </div>
+            <div class="cloud-bar">
+                <button class="cloud-btn" onclick="exportData()"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M17 8l-5-5-5 5M12 3v12"/></svg> Eksport</button>
+                <button class="cloud-btn" onclick="importData()"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></svg> Import</button>
+            </div>
+            <div class="stats">
+                <div class="stat-card glass">
+                    <div class="stat-value" id="stat-avg">—</div>
+                    <div class="stat-label">Średnia</div>
+                </div>
+                <div class="stat-card glass">
+                    <div class="stat-value" id="stat-att">—</div>
+                    <div class="stat-label">Frekwencja</div>
+                </div>
+                <div class="stat-card glass">
+                    <div class="stat-value" id="stat-tasks">0</div>
+                    <div class="stat-label">Zadania</div>
+                </div>
+            </div>
+            <div class="tiles">
+                <div class="tile glass frekwencja" onclick="navigate('frekwencja')"><div class="icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg></div><div><div class="label">Frekwencja</div><div class="sub" id="tile-att-sub">Brak wpisów</div></div></div>
+                <div class="tile glass oceny" onclick="navigate('oceny')"><div class="icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15 9 22 9 17 14 19 21 12 17 5 21 7 14 2 9 9 9"/></svg></div><div><div class="label">Oceny</div><div class="sub" id="tile-grades-sub">Brak ocen</div></div></div>
+                <div class="tile glass plan" onclick="navigate('plan')"><div class="icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div><div><div class="label">Plan lekcji</div><div class="sub">Tygodniowy</div></div></div>
+                <div class="tile glass przedmioty" onclick="navigate('przedmioty')"><div class="icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg></div><div><div class="label">Przedmioty</div><div class="sub" id="tile-subj-sub">0 przedmiotów</div></div></div>
+                <div class="tile glass uwagi" onclick="navigate('uwagi')"><div class="icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg></div><div><div class="label">Uwagi i pochwały</div><div class="sub" id="tile-remarks-sub">Brak wpisów</div></div></div>
+                <div class="tile glass zadania" onclick="navigate('zadania')"><div class="icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M9 15l2 2 4-4"/></svg></div><div><div class="label">Zadania</div><div class="sub" id="tile-tasks-sub">Brak zadań</div></div></div>
+                <div class="tile glass sprawdziany" onclick="navigate('sprawdziany')"><div class="icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></div><div><div class="label">Sprawdziany</div><div class="sub" id="tile-tests-sub">Brak terminów</div></div></div>
+                <div class="tile glass notatki" onclick="navigate('notatki')"><div class="icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></div><div><div class="label">Notatki</div><div class="sub" id="tile-notes-sub">Brak notatek</div></div></div>
+            </div>
+        </div>
+
+        <div id="page-frekwencja" class="page">
+            <div class="header"><button class="back-btn" onclick="navigate('home')">‹</button><h1>Frekwencja</h1><button class="icon-btn" onclick="openModal('attendance')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>
+            <div class="chips" id="att-chips"></div>
+            <div class="att-list" id="att-list"></div>
+        </div>
+        <div id="page-oceny" class="page">
+            <div class="header"><button class="back-btn" onclick="navigate('home')">‹</button><h1>Oceny</h1><button class="icon-btn" onclick="openModal('grade')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>
+            <div class="chips" id="grade-chips"></div>
+            <div class="grades-grid" id="grades-grid"></div>
+        </div>
+        <div id="page-plan" class="page">
+            <div class="header"><button class="back-btn" onclick="navigate('home')">‹</button><h1>Plan lekcji</h1><button class="icon-btn" onclick="openModal('lesson')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>
+            <div class="timetable" id="timetable"></div>
+        </div>
+        <div id="page-przedmioty" class="page">
+            <div class="header"><button class="back-btn" onclick="navigate('home')">‹</button><h1>Przedmioty</h1><button class="icon-btn" onclick="openModal('subject')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>
+            <div class="subject-list" id="subject-list"></div>
+        </div>
+        <div id="page-uwagi" class="page">
+            <div class="header"><button class="back-btn" onclick="navigate('home')">‹</button><h1>Uwagi i pochwały</h1><button class="icon-btn" onclick="openModal('remark')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>
+            <div class="chips" id="remark-chips"></div>
+            <div class="remark-list" id="remark-list"></div>
+        </div>
+        <div id="page-zadania" class="page">
+            <div class="header"><button class="back-btn" onclick="navigate('home')">‹</button><h1>Zadania domowe</h1><button class="icon-btn" onclick="openModal('task')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>
+            <div class="chips" id="task-chips"></div>
+            <div class="task-list" id="task-list"></div>
+        </div>
+        <div id="page-sprawdziany" class="page">
+            <div class="header"><button class="back-btn" onclick="navigate('home')">‹</button><h1>Sprawdziany</h1><button class="icon-btn" onclick="openModal('test')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>
+            <div class="chips" id="test-chips"></div>
+            <div class="test-list" id="test-list"></div>
+        </div>
+        <div id="page-notatki" class="page">
+            <div class="header"><button class="back-btn" onclick="navigate('home')">‹</button><h1>Notatki</h1><button class="icon-btn" onclick="openModal('note')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>
+            <div class="note-list" id="note-list"></div>
+        </div>
+    </div>
+
+    <!-- ========== DESKTOP UI ========== -->
+    <div class="desk">
+        <aside class="desk-sidebar">
+            <div class="desk-logo">Dziennik</div>
+            <nav class="desk-nav">
+                <button class="desk-nav-item active" data-view="home" onclick="deskNav('home')"><span class="nav-icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 10v10h14V10"/></svg></span> Pulpit</button>
+                <button class="desk-nav-item" data-view="oceny" onclick="deskNav('oceny')"><span class="nav-icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15 9 22 9 17 14 19 21 12 17 5 21 7 14 2 9 9 9"/></svg></span> Oceny <span class="nav-badge" id="desk-badge-grades">0</span></button>
+                <button class="desk-nav-item" data-view="frekwencja" onclick="deskNav('frekwencja')"><span class="nav-icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg></span> Frekwencja</button>
+                <button class="desk-nav-item" data-view="plan" onclick="deskNav('plan')"><span class="nav-icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span> Plan lekcji</button>
+                <button class="desk-nav-item" data-view="przedmioty" onclick="deskNav('przedmioty')"><span class="nav-icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg></span> Przedmioty</button>
+                <button class="desk-nav-item" data-view="zadania" onclick="deskNav('zadania')"><span class="nav-icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M9 15l2 2 4-4"/></svg></span> Zadania <span class="nav-badge" id="desk-badge-tasks">0</span></button>
+                <button class="desk-nav-item" data-view="sprawdziany" onclick="deskNav('sprawdziany')"><span class="nav-icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></span> Sprawdziany</button>
+                <button class="desk-nav-item" data-view="uwagi" onclick="deskNav('uwagi')"><span class="nav-icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg></span> Uwagi</button>
+                <button class="desk-nav-item" data-view="notatki" onclick="deskNav('notatki')"><span class="nav-icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></span> Notatki</button>
+            </nav>
+            <div class="desk-sidebar-footer">
+                <button class="desk-nav-item" onclick="exportData()"><span class="nav-icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M17 8l-5-5-5 5M12 3v12"/></svg></span> Eksport</button>
+                <button class="desk-nav-item" onclick="importData()"><span class="nav-icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></svg></span> Import</button>
+            </div>
+        </aside>
+
+        <div class="desk-main">
+            <header class="desk-topbar">
+                <div class="desk-topbar-title" id="desk-title">Pulpit</div>
+                <div class="desk-topbar-actions">
+                    <button class="desk-btn desk-btn-primary" id="desk-add-btn" onclick="deskAdd()"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg> Dodaj</button>
+                    <div class="desk-profile-chip" onclick="openModal('profile')">
+                        <div class="desk-avatar-sm" id="desk-avatar">U</div>
+                        <span class="desk-profile-name" id="desk-profile-name">Uczeń</span>
+                    </div>
+                </div>
+            </header>
+
+            <div class="desk-content">
+                <!-- HOME -->
+                <div class="desk-view active" id="desk-view-home">
+                    <div class="desk-dash-grid">
+                        <div class="desk-stat"><div class="desk-stat-label">Średnia</div><div class="desk-stat-value" id="desk-stat-avg">—</div><div class="desk-stat-hint" id="desk-stat-avg-h">brak ocen</div></div>
+                        <div class="desk-stat"><div class="desk-stat-label">Frekwencja</div><div class="desk-stat-value" id="desk-stat-att">—</div><div class="desk-stat-hint" id="desk-stat-att-h">brak wpisów</div></div>
+                        <div class="desk-stat"><div class="desk-stat-label">Zadania otwarte</div><div class="desk-stat-value" id="desk-stat-tasks">0</div><div class="desk-stat-hint">do zrobienia</div></div>
+                        <div class="desk-stat"><div class="desk-stat-label">Nadchodzące</div><div class="desk-stat-value" id="desk-stat-tests">0</div><div class="desk-stat-hint">sprawdziany</div></div>
+                    </div>
+                    <div class="desk-panels">
+                        <div class="desk-panel">
+                            <div class="desk-panel-header">Ostatnie oceny <button class="desk-btn" style="padding:4px 10px;font-size:12px" onclick="deskNav('oceny')">Wszystkie</button></div>
+                            <div class="desk-panel-body" id="desk-panel-grades"></div>
+                        </div>
+                        <div class="desk-panel">
+                            <div class="desk-panel-header">Nadchodzące sprawdziany <button class="desk-btn" style="padding:4px 10px;font-size:12px" onclick="deskNav('sprawdziany')">Wszystkie</button></div>
+                            <div class="desk-panel-body" id="desk-panel-tests"></div>
+                        </div>
+                        <div class="desk-panel">
+                            <div class="desk-panel-header">Zadania do zrobienia <button class="desk-btn" style="padding:4px 10px;font-size:12px" onclick="deskNav('zadania')">Wszystkie</button></div>
+                            <div class="desk-panel-body" id="desk-panel-tasks"></div>
+                        </div>
+                        <div class="desk-panel">
+                            <div class="desk-panel-header">Ostatnie uwagi <button class="desk-btn" style="padding:4px 10px;font-size:12px" onclick="deskNav('uwagi')">Wszystkie</button></div>
+                            <div class="desk-panel-body" id="desk-panel-remarks"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- OCENY -->
+                <div class="desk-view" id="desk-view-oceny">
+                    <div class="desk-toolbar">
+                        <div class="desk-filters" id="desk-grade-filters"></div>
+                    </div>
+                    <div class="desk-table-wrap">
+                        <table class="desk-table">
+                            <thead><tr><th>Ocena</th><th>Przedmiot</th><th>Waga</th><th>Data</th><th>Komentarz</th><th></th></tr></thead>
+                            <tbody id="desk-grades-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- FREKWENCJA -->
+                <div class="desk-view" id="desk-view-frekwencja">
+                    <div class="desk-toolbar">
+                        <div class="desk-filters" id="desk-att-filters"></div>
+                    </div>
+                    <div class="desk-table-wrap">
+                        <table class="desk-table">
+                            <thead><tr><th>Data</th><th>Przedmiot</th><th>Status</th><th></th></tr></thead>
+                            <tbody id="desk-att-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- PLAN -->
+                <div class="desk-view" id="desk-view-plan">
+                    <div class="desk-tt-grid" id="desk-timetable"></div>
+                </div>
+
+                <!-- PRZEDMIOTY -->
+                <div class="desk-view" id="desk-view-przedmioty">
+                    <div class="desk-subjects-grid" id="desk-subjects"></div>
+                </div>
+
+                <!-- ZADANIA -->
+                <div class="desk-view" id="desk-view-zadania">
+                    <div class="desk-toolbar">
+                        <div class="desk-filters" id="desk-task-filters"></div>
+                    </div>
+                    <div class="desk-table-wrap">
+                        <table class="desk-table">
+                            <thead><tr><th>Status</th><th>Tytuł</th><th>Przedmiot</th><th>Termin</th><th></th></tr></thead>
+                            <tbody id="desk-tasks-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- SPRAWDZIANY -->
+                <div class="desk-view" id="desk-view-sprawdziany">
+                    <div class="desk-toolbar">
+                        <div class="desk-filters" id="desk-test-filters"></div>
+                    </div>
+                    <div class="desk-table-wrap">
+                        <table class="desk-table">
+                            <thead><tr><th>Rodzaj</th><th>Tytuł / temat</th><th>Przedmiot</th><th>Data</th><th></th></tr></thead>
+                            <tbody id="desk-tests-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- UWAGI -->
+                <div class="desk-view" id="desk-view-uwagi">
+                    <div class="desk-toolbar">
+                        <div class="desk-filters" id="desk-remark-filters"></div>
+                    </div>
+                    <div class="desk-table-wrap">
+                        <table class="desk-table">
+                            <thead><tr><th>Rodzaj</th><th>Treść</th><th>Przedmiot</th><th>Data</th><th>Autor</th><th></th></tr></thead>
+                            <tbody id="desk-remarks-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- NOTATKI -->
+                <div class="desk-view" id="desk-view-notatki">
+                    <div class="desk-table-wrap">
+                        <table class="desk-table">
+                            <thead><tr><th>Tytuł</th><th>Treść</th><th>Data</th><th></th></tr></thead>
+                            <tbody id="desk-notes-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SHARED MODALS -->
+    <div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
+        <div class="modal" id="modal" onclick="event.stopPropagation()">
+            <div class="modal-handle"></div>
+            <h2 id="modal-title">Dodaj</h2>
+            <div id="modal-body"></div>
+            <div class="modal-actions" id="modal-actions"></div>
+        </div>
+    </div>
+    <div class="picker-overlay" id="picker-overlay" onclick="closePicker(event)">
+        <div class="picker-sheet" onclick="event.stopPropagation()">
+            <div class="picker-handle"></div>
+            <div class="picker-title" id="picker-title">Wybierz</div>
+            <div class="picker-list" id="picker-list"></div>
+            <button class="picker-cancel" onclick="closePicker()">Anuluj</button>
+        </div>
+    </div>
+    <div class="toast" id="toast">Zapisano</div>
+    <input type="file" id="import-file" accept=".json" style="display:none" onchange="handleImport(event)">
+
+    <script>
+        const STORAGE_KEY = 'dziennik_elektroniczny_v2';
+        const isDesktop = () => window.matchMedia('(min-width: 900px)').matches;
+
+        function defaultData() {
+            return {
+                profile: { name: '', className: '', schoolYear: '', behaviour: '' },
+                subjects: [
+                    { id: '1', name: 'Matematyka' },
+                    { id: '2', name: 'Język polski' },
+                    { id: '3', name: 'Język angielski' },
+                    { id: '4', name: 'Historia' },
+                    { id: '5', name: 'Informatyka' }
+                ],
+                grades: [], attendance: [],
+                lessons: [
+                    { id: 'l1', day: 0, time: '08:00', name: 'Matematyka', room: '101' },
+                    { id: 'l2', day: 0, time: '08:55', name: 'Język polski', room: '203' },
+                    { id: 'l3', day: 1, time: '08:00', name: 'Historia', room: '105' },
+                    { id: 'l4', day: 1, time: '09:50', name: 'Informatyka', room: 'Lab 2' },
+                    { id: 'l5', day: 2, time: '08:00', name: 'Język angielski', room: '302' }
+                ],
+                remarks: [], tasks: [], tests: [], notes: []
+            };
+        }
+
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && typeof parsed === 'object') {
+                        const base = defaultData();
+                        return {
+                            profile: Object.assign(base.profile, parsed.profile || {}),
+                            subjects: Array.isArray(parsed.subjects) ? parsed.subjects : base.subjects,
+                            grades: Array.isArray(parsed.grades) ? parsed.grades : [],
+                            attendance: Array.isArray(parsed.attendance) ? parsed.attendance : [],
+                            lessons: Array.isArray(parsed.lessons) ? parsed.lessons : base.lessons,
+                            remarks: Array.isArray(parsed.remarks) ? parsed.remarks : [],
+                            tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
+                            tests: Array.isArray(parsed.tests) ? parsed.tests : [],
+                            notes: Array.isArray(parsed.notes) ? parsed.notes : []
+                        };
+                    }
+                }
+                const v1 = localStorage.getItem('dziennik_elektroniczny_v1');
+                if (v1) {
+                    try {
+                        const old = JSON.parse(v1);
+                        const d = defaultData();
+                        if (old.subjects) d.subjects = old.subjects;
+                        if (old.grades) d.grades = old.grades;
+                        if (old.attendance) d.attendance = old.attendance;
+                        if (old.lessons) d.lessons = old.lessons;
+                        if (old.remarks) d.remarks = old.remarks;
+                        return d;
+                    } catch (e) {}
+                }
+            } catch (e) {}
+            return defaultData();
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+                showToast('Zapisano');
+            } catch (e) { showToast('Błąd zapisu'); }
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 1800);
+        }
+
+        let data = loadData();
+        let currentDeskView = 'home';
+
+        const DAYS = ['Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek'];
+        const STATUS_MAP = { obecnosc: 'Obecność', nieobecnosc: 'Nieobecność', spoznienie: 'Spóźnienie', usprawiedliwiona: 'Usprawiedliwiona' };
+        const REMARK_TYPE_MAP = { uwaga: 'Uwaga', pochwala: 'Pochwała' };
+        const TEST_TYPE_MAP = { sprawdzian: 'Sprawdzian', kartkowka: 'Kartkówka', odpowiedz: 'Odpowiedź ustna', inne: 'Inne' };
+
+        let currentFilter = { grades: 'all', attendance: 'all', remarks: 'all', tasks: 'all', tests: 'all' };
+        let editingId = null;
+        let pickerCallback = null;
+        let swipeState = { active: null, startX: 0, currentX: 0, isDragging: false, openItem: null };
+
+        // ===== NAVIGATION =====
+        function navigate(page) {
+            closeAllSwipes();
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            const el = document.getElementById('page-' + page);
+            if (el) { el.classList.remove('active'); void el.offsetWidth; el.classList.add('active'); }
+            if (page === 'oceny') renderGrades();
+            if (page === 'frekwencja') renderAttendance();
+            if (page === 'plan') renderTimetable();
+            if (page === 'przedmioty') renderSubjects();
+            if (page === 'uwagi') renderRemarks();
+            if (page === 'zadania') renderTasks();
+            if (page === 'sprawdziany') renderTests();
+            if (page === 'notatki') renderNotes();
+            if (page === 'home') updateHomeStats();
+        }
+
+        const DESK_TITLES = {
+            home: 'Pulpit', oceny: 'Oceny', frekwencja: 'Frekwencja', plan: 'Plan lekcji',
+            przedmioty: 'Przedmioty', zadania: 'Zadania domowe', sprawdziany: 'Sprawdziany',
+            uwagi: 'Uwagi i pochwały', notatki: 'Notatki'
+        };
+        const DESK_ADD = {
+            home: null, oceny: 'grade', frekwencja: 'attendance', plan: 'lesson',
+            przedmioty: 'subject', zadania: 'task', sprawdziany: 'test', uwagi: 'remark', notatki: 'note'
+        };
+
+        function deskNav(view) {
+            currentDeskView = view;
+            document.querySelectorAll('.desk-nav-item[data-view]').forEach(b => {
+                b.classList.toggle('active', b.getAttribute('data-view') === view);
+            });
+            document.querySelectorAll('.desk-view').forEach(v => v.classList.remove('active'));
+            const el = document.getElementById('desk-view-' + view);
+            if (el) el.classList.add('active');
+            document.getElementById('desk-title').textContent = DESK_TITLES[view] || view;
+            const addType = DESK_ADD[view];
+            const addBtn = document.getElementById('desk-add-btn');
+            if (addType) { addBtn.style.display = ''; addBtn.onclick = () => openModal(addType); }
+            else { addBtn.style.display = 'none'; }
+
+            if (view === 'home') renderDeskHome();
+            if (view === 'oceny') renderDeskGrades();
+            if (view === 'frekwencja') renderDeskAttendance();
+            if (view === 'plan') renderDeskTimetable();
+            if (view === 'przedmioty') renderDeskSubjects();
+            if (view === 'zadania') renderDeskTasks();
+            if (view === 'sprawdziany') renderDeskTests();
+            if (view === 'uwagi') renderDeskRemarks();
+            if (view === 'notatki') renderDeskNotes();
+        }
+
+        function deskAdd() {
+            const t = DESK_ADD[currentDeskView];
+            if (t) openModal(t);
+        }
+
+        // ===== STATS =====
+        function updateHomeStats() {
+            const p = data.profile || {};
+            const name = (p.name || '').trim() || 'Uczeń';
+            document.getElementById('profile-name').textContent = name;
+            document.getElementById('profile-avatar').textContent = name.charAt(0).toUpperCase() || 'U';
+            const metaParts = [];
+            if (p.className) metaParts.push('Klasa ' + p.className);
+            if (p.schoolYear) metaParts.push(p.schoolYear);
+            if (p.behaviour) metaParts.push('Zachowanie: ' + p.behaviour);
+            document.getElementById('profile-meta').textContent = metaParts.length ? metaParts.join(' · ') : 'Kliknij, aby uzupełnić profil';
+
+            // desk profile
+            const da = document.getElementById('desk-avatar');
+            const dn = document.getElementById('desk-profile-name');
+            if (da) da.textContent = name.charAt(0).toUpperCase() || 'U';
+            if (dn) dn.textContent = name;
+
+            const grades = data.grades || [];
+            let avg = '—';
+            if (grades.length) {
+                const sum = grades.reduce((a, g) => a + g.value * (g.weight || 1), 0);
+                const w = grades.reduce((a, g) => a + (g.weight || 1), 0);
+                avg = (sum / w).toFixed(2);
+            }
+            document.getElementById('stat-avg').textContent = avg;
+
+            const att = data.attendance || [];
+            let attPct = '—';
+            if (att.length) {
+                const present = att.filter(a => a.status === 'obecnosc' || a.status === 'spoznienie').length;
+                attPct = Math.round((present / att.length) * 100) + '%';
+            }
+            document.getElementById('stat-att').textContent = attPct;
+
+            const tasks = data.tasks || [];
+            const openTasks = tasks.filter(t => t.status !== 'done').length;
+            document.getElementById('stat-tasks').textContent = openTasks;
+
+            document.getElementById('tile-att-sub').textContent = att.length ? att.length + ' wpisów' : 'Brak wpisów';
+            document.getElementById('tile-grades-sub').textContent = grades.length ? grades.length + ' ocen' : 'Brak ocen';
+            document.getElementById('tile-subj-sub').textContent = (data.subjects || []).length + ' przedmiotów';
+
+            const remarks = data.remarks || [];
+            const pochwaly = remarks.filter(r => r.type === 'pochwala').length;
+            const uwagi = remarks.filter(r => r.type === 'uwaga').length;
+            document.getElementById('tile-remarks-sub').textContent = remarks.length ? uwagi + ' uw. · ' + pochwaly + ' poch.' : 'Brak wpisów';
+            document.getElementById('tile-tasks-sub').textContent = tasks.length ? (openTasks + ' do zrobienia') : 'Brak zadań';
+
+            const tests = data.tests || [];
+            const upcoming = tests.filter(t => t.date >= today()).length;
+            document.getElementById('tile-tests-sub').textContent = tests.length ? (upcoming + ' nadchodzących') : 'Brak terminów';
+            document.getElementById('tile-notes-sub').textContent = (data.notes || []).length ? (data.notes.length + ' notatek') : 'Brak notatek';
+
+            // desk badges
+            const bg = document.getElementById('desk-badge-grades');
+            const bt = document.getElementById('desk-badge-tasks');
+            if (bg) bg.textContent = grades.length;
+            if (bt) bt.textContent = openTasks;
+
+            if (isDesktop() && currentDeskView === 'home') renderDeskHome();
+        }
+
+        // ===== DESKTOP RENDERERS =====
+        function renderDeskHome() {
+            const grades = data.grades || [];
+            let avg = '—';
+            if (grades.length) {
+                const sum = grades.reduce((a, g) => a + g.value * (g.weight || 1), 0);
+                const w = grades.reduce((a, g) => a + (g.weight || 1), 0);
+                avg = (sum / w).toFixed(2);
+            }
+            document.getElementById('desk-stat-avg').textContent = avg;
+            document.getElementById('desk-stat-avg-h').textContent = grades.length ? grades.length + ' ocen' : 'brak ocen';
+
+            const att = data.attendance || [];
+            let attPct = '—';
+            if (att.length) {
+                const present = att.filter(a => a.status === 'obecnosc' || a.status === 'spoznienie').length;
+                attPct = Math.round((present / att.length) * 100) + '%';
+            }
+            document.getElementById('desk-stat-att').textContent = attPct;
+            document.getElementById('desk-stat-att-h').textContent = att.length ? att.length + ' wpisów' : 'brak wpisów';
+
+            const openTasks = (data.tasks || []).filter(t => t.status !== 'done').length;
+            document.getElementById('desk-stat-tasks').textContent = openTasks;
+            const upcoming = (data.tests || []).filter(t => t.date >= today()).length;
+            document.getElementById('desk-stat-tests').textContent = upcoming;
+
+            // panels
+            const gList = [...grades].sort((a,b) => new Date(b.date) - new Date(a.date)).slice(0, 5);
+            document.getElementById('desk-panel-grades').innerHTML = gList.length ? gList.map(g => {
+                const subj = (data.subjects||[]).find(s => s.id === g.subjectId);
+                const color = g.value >= 4.5 ? 'var(--desk-success)' : g.value >= 3 ? 'var(--desk-warning)' : 'var(--desk-danger)';
+                return `<div class="desk-list-row" onclick="editGrade('${g.id}')">
+                    <div class="desk-list-main"><div class="desk-list-title" style="color:${color};font-weight:700">${g.value}</div>
+                    <div class="desk-list-sub">${subj ? escapeHtml(subj.name) : '—'} · ${formatDate(g.date)}</div></div>
+                    <div class="desk-list-right"><span class="desk-badge desk-badge-muted">×${g.weight||1}</span></div>
+                </div>`;
+            }).join('') : '<div class="desk-panel-empty">Brak ocen</div>';
+
+            const tList = [...(data.tests||[])].filter(t => t.date >= today()).sort((a,b) => a.date.localeCompare(b.date)).slice(0, 5);
+            document.getElementById('desk-panel-tests').innerHTML = tList.length ? tList.map(t => {
+                const subj = (data.subjects||[]).find(s => s.id === t.subjectId);
+                return `<div class="desk-list-row" onclick="editTest('${t.id}')">
+                    <div class="desk-list-main"><div class="desk-list-title">${escapeHtml(t.title || TEST_TYPE_MAP[t.type] || 'Sprawdzian')}</div>
+                    <div class="desk-list-sub">${subj ? escapeHtml(subj.name) : '—'} · ${formatDate(t.date)}</div></div>
+                    <span class="desk-badge desk-badge-warning">${TEST_TYPE_MAP[t.type] || t.type}</span>
+                </div>`;
+            }).join('') : '<div class="desk-panel-empty">Brak nadchodzących</div>';
+
+            const taskList = [...(data.tasks||[])].filter(t => t.status !== 'done').sort((a,b) => (a.dueDate||'z').localeCompare(b.dueDate||'z')).slice(0, 5);
+            document.getElementById('desk-panel-tasks').innerHTML = taskList.length ? taskList.map(t => {
+                const subj = t.subjectId ? (data.subjects||[]).find(s => s.id === t.subjectId) : null;
+                return `<div class="desk-list-row" onclick="editTask('${t.id}')">
+                    <div class="desk-list-main"><div class="desk-list-title">${escapeHtml(t.title)}</div>
+                    <div class="desk-list-sub">${subj ? escapeHtml(subj.name) : 'Ogólne'}${t.dueDate ? ' · ' + formatDate(t.dueDate) : ''}</div></div>
+                    <span class="desk-badge desk-badge-warning">Do zrobienia</span>
+                </div>`;
+            }).join('') : '<div class="desk-panel-empty">Brak otwartych zadań</div>';
+
+            const rList = [...(data.remarks||[])].sort((a,b) => new Date(b.date) - new Date(a.date)).slice(0, 5);
+            document.getElementById('desk-panel-remarks').innerHTML = rList.length ? rList.map(r => {
+                const badge = r.type === 'pochwala' ? 'desk-badge-success' : 'desk-badge-danger';
+                return `<div class="desk-list-row" onclick="editRemark('${r.id}')">
+                    <div class="desk-list-main"><div class="desk-list-title">${escapeHtml((r.text||'').slice(0,50))}${(r.text||'').length>50?'…':''}</div>
+                    <div class="desk-list-sub">${formatDate(r.date)}</div></div>
+                    <span class="desk-badge ${badge}">${REMARK_TYPE_MAP[r.type]||r.type}</span>
+                </div>`;
+            }).join('') : '<div class="desk-panel-empty">Brak uwag</div>';
+        }
+
+        function renderDeskGrades() {
+            const filters = document.getElementById('desk-grade-filters');
+            filters.innerHTML = `<button class="desk-filter ${currentFilter.grades==='all'?'active':''}" onclick="setGradeFilter('all');renderDeskGrades()">Wszystkie</button>`;
+            (data.subjects||[]).forEach(s => {
+                filters.innerHTML += `<button class="desk-filter ${currentFilter.grades===s.id?'active':''}" onclick="setGradeFilter('${s.id}');renderDeskGrades()">${escapeHtml(s.name)}</button>`;
+            });
+            let list = data.grades || [];
+            if (currentFilter.grades !== 'all') list = list.filter(g => g.subjectId === currentFilter.grades);
+            list = [...list].sort((a,b) => new Date(b.date) - new Date(a.date));
+            const body = document.getElementById('desk-grades-body');
+            if (!list.length) { body.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--desk-muted);padding:32px">Brak ocen</td></tr>'; return; }
+            body.innerHTML = list.map(g => {
+                const subj = (data.subjects||[]).find(s => s.id === g.subjectId);
+                const color = g.value >= 4.5 ? 'var(--desk-success)' : g.value >= 3 ? 'var(--desk-warning)' : 'var(--desk-danger)';
+                return `<tr onclick="editGrade('${g.id}')">
+                    <td><span class="grade-num" style="color:${color}">${g.value}</span></td>
+                    <td>${subj ? escapeHtml(subj.name) : '—'}</td>
+                    <td>×${g.weight||1}</td>
+                    <td>${formatDate(g.date)}</td>
+                    <td style="color:var(--desk-muted)">${escapeHtml(g.comment||'')}</td>
+                    <td class="desk-actions-cell"><button class="desk-icon-btn danger" onclick="event.stopPropagation();quickDelete('grade','${g.id}')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button></td>
+                </tr>`;
+            }).join('');
+        }
+
+        function renderDeskAttendance() {
+            const filters = document.getElementById('desk-att-filters');
+            filters.innerHTML = `<button class="desk-filter ${currentFilter.attendance==='all'?'active':''}" onclick="setAttFilter('all');renderDeskAttendance()">Wszystkie</button>`;
+            (data.subjects||[]).forEach(s => {
+                filters.innerHTML += `<button class="desk-filter ${currentFilter.attendance===s.id?'active':''}" onclick="setAttFilter('${s.id}');renderDeskAttendance()">${escapeHtml(s.name)}</button>`;
+            });
+            let items = data.attendance || [];
+            if (currentFilter.attendance !== 'all') items = items.filter(a => a.subjectId === currentFilter.attendance);
+            items = [...items].sort((a,b) => new Date(b.date) - new Date(a.date));
+            const body = document.getElementById('desk-att-body');
+            if (!items.length) { body.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--desk-muted);padding:32px">Brak wpisów</td></tr>'; return; }
+            const badgeMap = { obecnosc: 'desk-badge-success', nieobecnosc: 'desk-badge-danger', spoznienie: 'desk-badge-warning', usprawiedliwiona: 'desk-badge-info' };
+            body.innerHTML = items.map(a => {
+                const subj = (data.subjects||[]).find(s => s.id === a.subjectId);
+                return `<tr onclick="editAttendance('${a.id}')">
+                    <td>${formatDate(a.date)}</td>
+                    <td>${subj ? escapeHtml(subj.name) : '—'}</td>
+                    <td><span class="desk-badge ${badgeMap[a.status]||'desk-badge-muted'}">${STATUS_MAP[a.status]||a.status}</span></td>
+                    <td class="desk-actions-cell"><button class="desk-icon-btn danger" onclick="event.stopPropagation();quickDelete('attendance','${a.id}')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button></td>
+                </tr>`;
+            }).join('');
+        }
+
+        function renderDeskTimetable() {
+            const el = document.getElementById('desk-timetable');
+            el.innerHTML = DAYS.map((dayName, dayIdx) => {
+                const lessons = (data.lessons||[]).filter(l => l.day === dayIdx).sort((a,b) => a.time.localeCompare(b.time));
+                return `<div class="desk-tt-day">
+                    <div class="desk-tt-day-header">${dayName}</div>
+                    ${lessons.length ? lessons.map(l => `
+                        <div class="desk-tt-lesson" onclick="editLesson('${l.id}')">
+                            <div class="desk-tt-time">${l.time}</div>
+                            <div class="desk-tt-name">${escapeHtml(l.name)}</div>
+                            <div class="desk-tt-room">${escapeHtml(l.room||'')}</div>
+                        </div>`).join('') : '<div style="padding:16px;color:var(--desk-muted);font-size:12px">Brak lekcji</div>'}
+                </div>`;
+            }).join('');
+        }
+
+        function renderDeskSubjects() {
+            const el = document.getElementById('desk-subjects');
+            if (!(data.subjects||[]).length) { el.innerHTML = '<div style="color:var(--desk-muted)">Brak przedmiotów</div>'; return; }
+            el.innerHTML = data.subjects.map(s => {
+                const grades = (data.grades||[]).filter(g => g.subjectId === s.id);
+                let avg = '—';
+                if (grades.length) {
+                    const sum = grades.reduce((a,g) => a + g.value*(g.weight||1), 0);
+                    const w = grades.reduce((a,g) => a + (g.weight||1), 0);
+                    avg = (sum/w).toFixed(2);
+                }
+                return `<div class="desk-subject-card" onclick="editSubject('${s.id}')">
+                    <h3>${escapeHtml(s.name)}</h3>
+                    <div class="avg">${avg}</div>
+                    <div class="meta">${grades.length} ocen</div>
+                </div>`;
+            }).join('');
+        }
+
+        function renderDeskTasks() {
+            const filters = document.getElementById('desk-task-filters');
+            filters.innerHTML = `
+                <button class="desk-filter ${currentFilter.tasks==='all'?'active':''}" onclick="setTaskFilter('all');renderDeskTasks()">Wszystkie</button>
+                <button class="desk-filter ${currentFilter.tasks==='todo'?'active':''}" onclick="setTaskFilter('todo');renderDeskTasks()">Do zrobienia</button>
+                <button class="desk-filter ${currentFilter.tasks==='done'?'active':''}" onclick="setTaskFilter('done');renderDeskTasks()">Zrobione</button>`;
+            let items = data.tasks || [];
+            if (currentFilter.tasks === 'todo') items = items.filter(t => t.status !== 'done');
+            else if (currentFilter.tasks === 'done') items = items.filter(t => t.status === 'done');
+            items = [...items].sort((a,b) => {
+                if (a.status === 'done' && b.status !== 'done') return 1;
+                if (a.status !== 'done' && b.status === 'done') return -1;
+                return (a.dueDate||'').localeCompare(b.dueDate||'');
+            });
+            const body = document.getElementById('desk-tasks-body');
+            if (!items.length) { body.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--desk-muted);padding:32px">Brak zadań</td></tr>'; return; }
+            body.innerHTML = items.map(t => {
+                const subj = t.subjectId ? (data.subjects||[]).find(s => s.id === t.subjectId) : null;
+                const isDone = t.status === 'done';
+                return `<tr onclick="editTask('${t.id}')">
+                    <td><span class="desk-badge ${isDone?'desk-badge-success':'desk-badge-warning'}">${isDone?'Zrobione':'Do zrobienia'}</span></td>
+                    <td style="${isDone?'text-decoration:line-through;opacity:0.6':''}">${escapeHtml(t.title)}</td>
+                    <td>${subj ? escapeHtml(subj.name) : 'Ogólne'}</td>
+                    <td>${t.dueDate ? formatDate(t.dueDate) : '—'}</td>
+                    <td class="desk-actions-cell"><button class="desk-icon-btn danger" onclick="event.stopPropagation();quickDelete('task','${t.id}')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button></td>
+                </tr>`;
+            }).join('');
+        }
+
+        function renderDeskTests() {
+            const filters = document.getElementById('desk-test-filters');
+            filters.innerHTML = `
+                <button class="desk-filter ${currentFilter.tests==='all'?'active':''}" onclick="setTestFilter('all');renderDeskTests()">Wszystkie</button>
+                <button class="desk-filter ${currentFilter.tests==='upcoming'?'active':''}" onclick="setTestFilter('upcoming');renderDeskTests()">Nadchodzące</button>
+                <button class="desk-filter ${currentFilter.tests==='past'?'active':''}" onclick="setTestFilter('past');renderDeskTests()">Minione</button>`;
+            let items = data.tests || [];
+            const todayStr = today();
+            if (currentFilter.tests === 'upcoming') items = items.filter(t => t.date >= todayStr);
+            else if (currentFilter.tests === 'past') items = items.filter(t => t.date < todayStr);
+            items = [...items].sort((a,b) => a.date.localeCompare(b.date));
+            const body = document.getElementById('desk-tests-body');
+            if (!items.length) { body.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--desk-muted);padding:32px">Brak sprawdzianów</td></tr>'; return; }
+            const typeBadge = { sprawdzian: 'desk-badge-danger', kartkowka: 'desk-badge-warning', odpowiedz: 'desk-badge-info', inne: 'desk-badge-muted' };
+            body.innerHTML = items.map(t => {
+                const subj = (data.subjects||[]).find(s => s.id === t.subjectId);
+                return `<tr onclick="editTest('${t.id}')">
+                    <td><span class="desk-badge ${typeBadge[t.type]||'desk-badge-muted'}">${TEST_TYPE_MAP[t.type]||t.type}</span></td>
+                    <td>${escapeHtml(t.title || t.topic || '—')}</td>
+                    <td>${subj ? escapeHtml(subj.name) : '—'}</td>
+                    <td>${formatDate(t.date)}</td>
+                    <td class="desk-actions-cell"><button class="desk-icon-btn danger" onclick="event.stopPropagation();quickDelete('test','${t.id}')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button></td>
+                </tr>`;
+            }).join('');
+        }
+
+        function renderDeskRemarks() {
+            const filters = document.getElementById('desk-remark-filters');
+            filters.innerHTML = `
+                <button class="desk-filter ${currentFilter.remarks==='all'?'active':''}" onclick="setRemarkFilter('all');renderDeskRemarks()">Wszystkie</button>
+                <button class="desk-filter ${currentFilter.remarks==='uwaga'?'active':''}" onclick="setRemarkFilter('uwaga');renderDeskRemarks()">Uwagi</button>
+                <button class="desk-filter ${currentFilter.remarks==='pochwala'?'active':''}" onclick="setRemarkFilter('pochwala');renderDeskRemarks()">Pochwały</button>`;
+            let items = data.remarks || [];
+            if (currentFilter.remarks === 'uwaga') items = items.filter(r => r.type === 'uwaga');
+            else if (currentFilter.remarks === 'pochwala') items = items.filter(r => r.type === 'pochwala');
+            items = [...items].sort((a,b) => new Date(b.date) - new Date(a.date));
+            const body = document.getElementById('desk-remarks-body');
+            if (!items.length) { body.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--desk-muted);padding:32px">Brak wpisów</td></tr>'; return; }
+            body.innerHTML = items.map(r => {
+                const subj = r.subjectId ? (data.subjects||[]).find(s => s.id === r.subjectId) : null;
+                const badge = r.type === 'pochwala' ? 'desk-badge-success' : 'desk-badge-danger';
+                return `<tr onclick="editRemark('${r.id}')">
+                    <td><span class="desk-badge ${badge}">${REMARK_TYPE_MAP[r.type]||r.type}</span></td>
+                    <td>${escapeHtml((r.text||'').slice(0,80))}${(r.text||'').length>80?'…':''}</td>
+                    <td>${subj ? escapeHtml(subj.name) : 'Ogólna'}</td>
+                    <td>${formatDate(r.date)}</td>
+                    <td style="color:var(--desk-muted)">${escapeHtml(r.author||'')}</td>
+                    <td class="desk-actions-cell"><button class="desk-icon-btn danger" onclick="event.stopPropagation();quickDelete('remark','${r.id}')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button></td>
+                </tr>`;
+            }).join('');
+        }
+
+        function renderDeskNotes() {
+            const items = [...(data.notes||[])].sort((a,b) => new Date(b.date||0) - new Date(a.date||0));
+            const body = document.getElementById('desk-notes-body');
+            if (!items.length) { body.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--desk-muted);padding:32px">Brak notatek</td></tr>'; return; }
+            body.innerHTML = items.map(n => `<tr onclick="editNote('${n.id}')">
+                <td style="font-weight:500">${escapeHtml(n.title||'Bez tytułu')}</td>
+                <td style="color:var(--desk-muted)">${escapeHtml((n.content||'').slice(0,60))}${(n.content||'').length>60?'…':''}</td>
+                <td>${formatDate(n.date)}</td>
+                <td class="desk-actions-cell"><button class="desk-icon-btn danger" onclick="event.stopPropagation();quickDelete('note','${n.id}')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button></td>
+            </tr>`).join('');
+        }
+
+        function quickDelete(type, id) {
+            if (!confirm('Usunąć wpis?')) return;
+            performDelete(id, type);
+            if (isDesktop()) deskNav(currentDeskView);
+            else {
+                if (type === 'grade') renderGrades();
+                else if (type === 'attendance') renderAttendance();
+                else if (type === 'task') renderTasks();
+                else if (type === 'test') renderTests();
+                else if (type === 'remark') renderRemarks();
+                else if (type === 'note') renderNotes();
+            }
+            updateHomeStats();
+        }
+
+        // ===== MOBILE RENDERERS (same as before) =====
+        function exportData() {
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `dziennik_${new Date().toISOString().slice(0,10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Wyeksportowano');
+        }
+        function importData() { document.getElementById('import-file').click(); }
+        function handleImport(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(ev) {
+                try {
+                    const imported = JSON.parse(ev.target.result);
+                    if (imported && typeof imported === 'object') {
+                        const base = defaultData();
+                        data = {
+                            profile: Object.assign(base.profile, imported.profile || {}),
+                            subjects: Array.isArray(imported.subjects) ? imported.subjects : base.subjects,
+                            grades: Array.isArray(imported.grades) ? imported.grades : [],
+                            attendance: Array.isArray(imported.attendance) ? imported.attendance : [],
+                            lessons: Array.isArray(imported.lessons) ? imported.lessons : base.lessons,
+                            remarks: Array.isArray(imported.remarks) ? imported.remarks : [],
+                            tasks: Array.isArray(imported.tasks) ? imported.tasks : [],
+                            tests: Array.isArray(imported.tests) ? imported.tests : [],
+                            notes: Array.isArray(imported.notes) ? imported.notes : []
+                        };
+                        saveData();
+                        updateHomeStats();
+                        if (isDesktop()) deskNav(currentDeskView);
+                        showToast('Zaimportowano');
+                    }
+                } catch (err) { showToast('Błąd pliku'); }
+            };
+            reader.readAsText(file);
+            e.target.value = '';
+        }
+
+        function createSwipeItem(id, type, contentHtml) {
+            return `<div class="swipe-item" data-id="${id}" data-type="${type}">
+                <div class="swipe-actions"><button class="swipe-delete-btn" onclick="swipeDelete('${id}','${type}',event)">Usuń</button></div>
+                <div class="swipe-content" data-id="${id}">${contentHtml}</div>
+            </div>`;
+        }
+        function closeAllSwipes() {
+            document.querySelectorAll('.swipe-content.open').forEach(el => { el.classList.remove('open'); el.style.transform = ''; });
+            swipeState.openItem = null;
+        }
+
+        document.addEventListener('touchstart', handleSwipeStart, { passive: true });
+        document.addEventListener('touchmove', handleSwipeMove, { passive: false });
+        document.addEventListener('touchend', handleSwipeEnd);
+        document.addEventListener('mousedown', handleSwipeStart);
+        document.addEventListener('mousemove', handleSwipeMove);
+        document.addEventListener('mouseup', handleSwipeEnd);
+        document.addEventListener('mouseleave', handleSwipeEnd);
+
+        function getClientX(e) { return e.touches ? e.touches[0].clientX : e.clientX; }
+        function handleSwipeStart(e) {
+            if (isDesktop()) return;
+            const content = e.target.closest('.swipe-content');
+            if (!content) return;
+            if (swipeState.openItem && swipeState.openItem !== content) { swipeState.openItem.classList.remove('open'); swipeState.openItem.style.transform = ''; }
+            swipeState.active = content; swipeState.startX = getClientX(e); swipeState.currentX = swipeState.startX; swipeState.isDragging = true;
+            content.classList.add('swiping');
+        }
+        function handleSwipeMove(e) {
+            if (!swipeState.isDragging || !swipeState.active) return;
+            const x = getClientX(e);
+            let delta = x - swipeState.startX;
+            if (delta > 0) delta = 0;
+            if (delta < -84) delta = -84 + (delta + 84) * 0.18;
+            swipeState.currentX = x;
+            swipeState.active.style.transform = `translateX(${delta}px)`;
+            if (Math.abs(delta) > 8 && e.cancelable) e.preventDefault();
+        }
+        function handleSwipeEnd() {
+            if (!swipeState.isDragging || !swipeState.active) return;
+            const content = swipeState.active;
+            content.classList.remove('swiping');
+            const delta = swipeState.currentX - swipeState.startX;
+            if (delta < -42) { content.classList.add('open'); content.style.transform = ''; swipeState.openItem = content; }
+            else { content.classList.remove('open'); content.style.transform = ''; swipeState.openItem = null; }
+            swipeState.isDragging = false; swipeState.active = null;
+        }
+        function swipeDelete(id, type, event) {
+            if (event) event.stopPropagation();
+            const item = document.querySelector(`.swipe-item[data-id="${id}"][data-type="${type}"]`);
+            if (!item) return;
+            item.style.height = item.offsetHeight + 'px';
+            item.classList.add('removing');
+            setTimeout(() => { performDelete(id, type); item.remove(); }, 300);
+        }
+        function performDelete(id, type) {
+            if (type === 'grade') data.grades = (data.grades || []).filter(x => x.id !== id);
+            else if (type === 'attendance') data.attendance = (data.attendance || []).filter(x => x.id !== id);
+            else if (type === 'lesson') data.lessons = (data.lessons || []).filter(x => x.id !== id);
+            else if (type === 'remark') data.remarks = (data.remarks || []).filter(x => x.id !== id);
+            else if (type === 'task') data.tasks = (data.tasks || []).filter(x => x.id !== id);
+            else if (type === 'test') data.tests = (data.tests || []).filter(x => x.id !== id);
+            else if (type === 'note') data.notes = (data.notes || []).filter(x => x.id !== id);
+            else if (type === 'subject') {
+                data.subjects = (data.subjects || []).filter(x => x.id !== id);
+                data.grades = (data.grades || []).filter(g => g.subjectId !== id);
+                data.attendance = (data.attendance || []).filter(a => a.subjectId !== id);
+                data.remarks = (data.remarks || []).filter(r => r.subjectId !== id);
+                data.tasks = (data.tasks || []).filter(t => t.subjectId !== id);
+                data.tests = (data.tests || []).filter(t => t.subjectId !== id);
+            }
+            saveData();
+            updateHomeStats();
+        }
+        document.addEventListener('click', (e) => {
+            const content = e.target.closest('.swipe-content');
+            if (content && content.classList.contains('open')) {
+                content.classList.remove('open'); content.style.transform = ''; swipeState.openItem = null; e.stopPropagation(); return;
+            }
+            if (!e.target.closest('.swipe-item')) closeAllSwipes();
+        });
+
+        function renderGrades() {
+            const chips = document.getElementById('grade-chips');
+            chips.innerHTML = `<button class="chip ${currentFilter.grades==='all'?'active':''}" onclick="setGradeFilter('all')">Wszystkie</button>`;
+            (data.subjects||[]).forEach(s => { chips.innerHTML += `<button class="chip ${currentFilter.grades===s.id?'active':''}" onclick="setGradeFilter('${s.id}')">${escapeHtml(s.name)}</button>`; });
+            const grid = document.getElementById('grades-grid');
+            let list = data.grades || [];
+            if (currentFilter.grades !== 'all') list = list.filter(g => g.subjectId === currentFilter.grades);
+            list = [...list].sort((a,b) => new Date(b.date) - new Date(a.date));
+            if (!list.length) { grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><div class="empty-icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15 9 22 9 17 14 19 21 12 17 5 21 7 14 2 9 9 9"/></svg></div><div>Brak ocen</div></div>`; return; }
+            grid.innerHTML = list.map(g => {
+                const subj = (data.subjects||[]).find(s => s.id === g.subjectId);
+                const color = g.value >= 4.5 ? 'var(--success)' : g.value >= 3 ? 'var(--warning)' : 'var(--danger)';
+                const content = `<div class="grade-card" onclick="editGrade('${g.id}')"><div class="grade-weight">×${g.weight||1}</div><div class="grade-value" style="color:${color}">${g.value}</div><div class="grade-meta">${subj ? escapeHtml(subj.name) : '—'}</div><div class="grade-meta">${formatDate(g.date)}${g.comment ? ' · ' + escapeHtml(g.comment) : ''}</div></div>`;
+                return createSwipeItem(g.id, 'grade', content);
+            }).join('');
+        }
+        function setGradeFilter(id) { currentFilter.grades = id; renderGrades(); }
+
+        function renderAttendance() {
+            const chips = document.getElementById('att-chips');
+            chips.innerHTML = `<button class="chip ${currentFilter.attendance==='all'?'active':''}" onclick="setAttFilter('all')">Wszystkie</button>`;
+            (data.subjects||[]).forEach(s => { chips.innerHTML += `<button class="chip ${currentFilter.attendance===s.id?'active':''}" onclick="setAttFilter('${s.id}')">${escapeHtml(s.name)}</button>`; });
+            const list = document.getElementById('att-list');
+            let items = data.attendance || [];
+            if (currentFilter.attendance !== 'all') items = items.filter(a => a.subjectId === currentFilter.attendance);
+            items = [...items].sort((a,b) => new Date(b.date) - new Date(a.date));
+            if (!items.length) { list.innerHTML = `<div class="empty"><div class="empty-icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg></div><div>Brak wpisów frekwencji</div></div>`; return; }
+            list.innerHTML = items.map(a => {
+                const subj = (data.subjects||[]).find(s => s.id === a.subjectId);
+                const content = `<div class="att-row" onclick="editAttendance('${a.id}')"><div><div class="att-date">${formatDate(a.date)}</div><div style="font-size:13px;color:var(--text-secondary);margin-top:2px">${subj ? escapeHtml(subj.name) : '—'}</div></div><div class="att-status status-${a.status}">${STATUS_MAP[a.status] || a.status}</div></div>`;
+                return createSwipeItem(a.id, 'attendance', content);
+            }).join('');
+        }
+        function setAttFilter(id) { currentFilter.attendance = id; renderAttendance(); }
+
+        function renderTimetable() {
+            const el = document.getElementById('timetable');
+            const html = DAYS.map((dayName, dayIdx) => {
+                const lessons = (data.lessons||[]).filter(l => l.day === dayIdx).sort((a,b) => a.time.localeCompare(b.time));
+                if (!lessons.length) return '';
+                return `<div class="day-block"><div class="day-header">${dayName}</div>${lessons.map(l => {
+                    const content = `<div class="lesson" onclick="editLesson('${l.id}')"><div class="lesson-time">${l.time}</div><div class="lesson-name">${escapeHtml(l.name)}</div><div class="lesson-room">${escapeHtml(l.room||'')}</div></div>`;
+                    return createSwipeItem(l.id, 'lesson', content);
+                }).join('')}</div>`;
+            }).join('');
+            el.innerHTML = html || `<div class="empty"><div class="empty-icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div><div>Brak lekcji w planie</div></div>`;
+        }
+
+        function renderSubjects() {
+            const el = document.getElementById('subject-list');
+            if (!(data.subjects||[]).length) { el.innerHTML = `<div class="empty"><div class="empty-icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg></div><div>Brak przedmiotów</div></div>`; return; }
+            el.innerHTML = data.subjects.map(s => {
+                const grades = (data.grades||[]).filter(g => g.subjectId === s.id);
+                let avg = '—';
+                if (grades.length) { const sum = grades.reduce((a,g) => a + g.value*(g.weight||1), 0); const w = grades.reduce((a,g) => a + (g.weight||1), 0); avg = (sum/w).toFixed(2); }
+                const content = `<div class="subject-item" onclick="editSubject('${s.id}')"><div><div class="subject-name">${escapeHtml(s.name)}</div><div class="subject-avg">${grades.length} ocen · średnia ${avg}</div></div><div style="color:var(--text-secondary);font-size:18px">›</div></div>`;
+                return createSwipeItem(s.id, 'subject', content);
+            }).join('');
+        }
+
+        function renderRemarks() {
+            const chips = document.getElementById('remark-chips');
+            chips.innerHTML = `<button class="chip ${currentFilter.remarks==='all'?'active':''}" onclick="setRemarkFilter('all')">Wszystkie</button>
+                <button class="chip ${currentFilter.remarks==='uwaga'?'active':''}" onclick="setRemarkFilter('uwaga')">Uwagi</button>
+                <button class="chip ${currentFilter.remarks==='pochwala'?'active':''}" onclick="setRemarkFilter('pochwala')">Pochwały</button>`;
+            const list = document.getElementById('remark-list');
+            let items = data.remarks || [];
+            if (currentFilter.remarks === 'uwaga') items = items.filter(r => r.type === 'uwaga');
+            else if (currentFilter.remarks === 'pochwala') items = items.filter(r => r.type === 'pochwala');
+            items = [...items].sort((a,b) => new Date(b.date) - new Date(a.date));
+            if (!items.length) { list.innerHTML = `<div class="empty"><div class="empty-icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg></div><div>Brak uwag i pochwał</div></div>`; return; }
+            list.innerHTML = items.map(r => {
+                const subj = r.subjectId ? (data.subjects||[]).find(s => s.id === r.subjectId) : null;
+                const typeClass = r.type === 'pochwala' ? 'type-pochwala' : 'type-uwaga';
+                const content = `<div class="remark-row" onclick="editRemark('${r.id}')"><div class="remark-top"><span class="remark-type ${typeClass}">${REMARK_TYPE_MAP[r.type]||r.type}</span><span class="remark-date">${formatDate(r.date)}</span></div><div class="remark-text">${escapeHtml(r.text||'')}</div><div class="remark-meta">${subj ? escapeHtml(subj.name) : 'Ogólna'}${r.author ? ' · ' + escapeHtml(r.author) : ''}</div></div>`;
+                return createSwipeItem(r.id, 'remark', content);
+            }).join('');
+        }
+        function setRemarkFilter(id) { currentFilter.remarks = id; renderRemarks(); }
+
+        function renderTasks() {
+            const chips = document.getElementById('task-chips');
+            chips.innerHTML = `<button class="chip ${currentFilter.tasks==='all'?'active':''}" onclick="setTaskFilter('all')">Wszystkie</button>
+                <button class="chip ${currentFilter.tasks==='todo'?'active':''}" onclick="setTaskFilter('todo')">Do zrobienia</button>
+                <button class="chip ${currentFilter.tasks==='done'?'active':''}" onclick="setTaskFilter('done')">Zrobione</button>`;
+            const list = document.getElementById('task-list');
+            let items = data.tasks || [];
+            if (currentFilter.tasks === 'todo') items = items.filter(t => t.status !== 'done');
+            else if (currentFilter.tasks === 'done') items = items.filter(t => t.status === 'done');
+            items = [...items].sort((a,b) => { if (a.status === 'done' && b.status !== 'done') return 1; if (a.status !== 'done' && b.status === 'done') return -1; return (a.dueDate||'').localeCompare(b.dueDate||''); });
+            if (!items.length) { list.innerHTML = `<div class="empty"><div class="empty-icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M9 15l2 2 4-4"/></svg></div><div>Brak zadań domowych</div></div>`; return; }
+            list.innerHTML = items.map(t => {
+                const subj = t.subjectId ? (data.subjects||[]).find(s => s.id === t.subjectId) : null;
+                const isDone = t.status === 'done';
+                const content = `<div class="task-row" onclick="editTask('${t.id}')"><div class="task-top"><span class="task-status ${isDone?'status-done':'status-todo'}">${isDone?'Zrobione':'Do zrobienia'}</span><span class="task-date">${t.dueDate?formatDate(t.dueDate):'Bez terminu'}</span></div><div class="task-text ${isDone?'task-done-text':''}">${escapeHtml(t.title||'')}</div><div class="task-meta">${subj?escapeHtml(subj.name):'Ogólne'}${t.description?' · '+escapeHtml(t.description).slice(0,60):''}</div></div>`;
+                return createSwipeItem(t.id, 'task', content);
+            }).join('');
+        }
+        function setTaskFilter(id) { currentFilter.tasks = id; renderTasks(); }
+
+        function renderTests() {
+            const chips = document.getElementById('test-chips');
+            chips.innerHTML = `<button class="chip ${currentFilter.tests==='all'?'active':''}" onclick="setTestFilter('all')">Wszystkie</button>
+                <button class="chip ${currentFilter.tests==='upcoming'?'active':''}" onclick="setTestFilter('upcoming')">Nadchodzące</button>
+                <button class="chip ${currentFilter.tests==='past'?'active':''}" onclick="setTestFilter('past')">Minione</button>`;
+            const list = document.getElementById('test-list');
+            let items = data.tests || [];
+            const todayStr = today();
+            if (currentFilter.tests === 'upcoming') items = items.filter(t => t.date >= todayStr);
+            else if (currentFilter.tests === 'past') items = items.filter(t => t.date < todayStr);
+            items = [...items].sort((a,b) => a.date.localeCompare(b.date));
+            if (!items.length) { list.innerHTML = `<div class="empty"><div class="empty-icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></div><div>Brak sprawdzianów</div></div>`; return; }
+            list.innerHTML = items.map(t => {
+                const subj = t.subjectId ? (data.subjects||[]).find(s => s.id === t.subjectId) : null;
+                const typeClass = 'type-' + (t.type || 'sprawdzian');
+                const content = `<div class="test-row" onclick="editTest('${t.id}')"><div class="test-top"><span class="test-type ${typeClass}">${TEST_TYPE_MAP[t.type]||t.type||'Sprawdzian'}</span><span class="test-date">${formatDate(t.date)}</span></div><div class="test-text">${escapeHtml(t.title||TEST_TYPE_MAP[t.type]||'Sprawdzian')}</div><div class="test-meta">${subj?escapeHtml(subj.name):'—'}${t.topic?' · '+escapeHtml(t.topic):''}</div></div>`;
+                return createSwipeItem(t.id, 'test', content);
+            }).join('');
+        }
+        function setTestFilter(id) { currentFilter.tests = id; renderTests(); }
+
+        function renderNotes() {
+            const list = document.getElementById('note-list');
+            let items = [...(data.notes||[])].sort((a,b) => new Date(b.date||0) - new Date(a.date||0));
+            if (!items.length) { list.innerHTML = `<div class="empty"><div class="empty-icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></div><div>Brak notatek</div></div>`; return; }
+            list.innerHTML = items.map(n => {
+                const content = `<div class="note-row" onclick="editNote('${n.id}')"><div class="task-top"><span class="remark-date">${formatDate(n.date)}</span></div><div class="note-text">${escapeHtml(n.title||'Bez tytułu')}</div><div class="note-meta">${n.content?escapeHtml(n.content).slice(0,80)+(n.content.length>80?'…':''):''}</div></div>`;
+                return createSwipeItem(n.id, 'note', content);
+            }).join('');
+        }
+
+        // ===== MODALS =====
+        function openPicker(title, options, currentValue, onSelect) {
+            pickerCallback = onSelect;
+            document.getElementById('picker-title').textContent = title;
+            document.getElementById('picker-list').innerHTML = options.map(opt => {
+                const selected = String(opt.value) === String(currentValue);
+                return `<div class="picker-option ${selected?'selected':''}" onclick="selectPickerOption('${escapeAttr(String(opt.value))}',this)"><span>${escapeHtml(opt.label)}</span><span class="check">✓</span></div>`;
+            }).join('');
+            document.getElementById('picker-overlay').classList.add('open');
+        }
+        function selectPickerOption(value, el) {
+            document.querySelectorAll('.picker-option').forEach(o => o.classList.remove('selected'));
+            el.classList.add('selected');
+            setTimeout(() => { if (pickerCallback) pickerCallback(value); closePicker(); }, 150);
+        }
+        function closePicker(e) {
+            if (e && e.target !== document.getElementById('picker-overlay') && e.type === 'click') return;
+            document.getElementById('picker-overlay').classList.remove('open');
+            pickerCallback = null;
+        }
+        function createCustomSelect(id, label, currentLabel, currentValue, openFn) {
+            return `<div class="form-group"><label>${label}</label><div class="custom-select" id="${id}" data-value="${escapeAttr(String(currentValue||''))}" onclick="${openFn}"><span class="value">${escapeHtml(currentLabel || 'Wybierz...')}</span><span class="chevron">›</span></div></div>`;
+        }
+        function getCustomValue(id) { const el = document.getElementById(id); return el ? el.getAttribute('data-value') : ''; }
+        function setCustomValue(id, value, label) {
+            const el = document.getElementById(id); if (!el) return;
+            el.setAttribute('data-value', value);
+            const span = el.querySelector('.value'); if (span) span.textContent = label;
+        }
+
+        function openModal(type, id = null) {
+            editingId = id; closeAllSwipes();
+            const title = document.getElementById('modal-title');
+            const body = document.getElementById('modal-body');
+            const actions = document.getElementById('modal-actions');
+            let html = '', actHtml = '';
+
+            if (type === 'profile') {
+                const p = data.profile || {};
+                title.textContent = 'Profil ucznia';
+                html = `<div class="form-group"><label>Imię i nazwisko</label><input type="text" id="f-name" value="${escapeHtml(p.name||'')}" placeholder="np. Jan Kowalski"></div>
+                    <div class="form-group"><label>Klasa</label><input type="text" id="f-class" value="${escapeHtml(p.className||'')}" placeholder="np. 3A"></div>
+                    <div class="form-group"><label>Rok szkolny</label><input type="text" id="f-year" value="${escapeHtml(p.schoolYear||'')}" placeholder="np. 2025/2026"></div>
+                    <div class="form-group"><label>Ocena z zachowania</label><input type="text" id="f-behaviour" value="${escapeHtml(p.behaviour||'')}" placeholder="np. bardzo dobre"></div>`;
+                actHtml = `<button class="btn btn-secondary" onclick="closeModal()">Anuluj</button><button class="btn btn-primary" onclick="saveProfile()">Zapisz</button>`;
+            }
+            if (type === 'grade') {
+                const g = id ? (data.grades||[]).find(x => x.id === id) : null;
+                const subj = g ? (data.subjects||[]).find(s => s.id === g.subjectId) : (data.subjects||[])[0];
+                title.textContent = g ? 'Edytuj ocenę' : 'Dodaj ocenę';
+                html = createCustomSelect('f-subject','Przedmiot', subj?subj.name:'Wybierz', subj?subj.id:'', 'openSubjectPicker()') +
+                    `<div class="form-group"><label>Ocena (1–6)</label><input type="number" id="f-value" min="1" max="6" step="0.5" value="${g?g.value:5}"></div>
+                     <div class="form-group"><label>Waga</label><input type="number" id="f-weight" min="1" max="5" value="${g?(g.weight||1):1}"></div>
+                     <div class="form-group"><label>Data</label><input type="date" id="f-date" value="${g?g.date:today()}"></div>
+                     <div class="form-group"><label>Komentarz</label><input type="text" id="f-comment" value="${g?escapeHtml(g.comment||''):''}"></div>`;
+                actHtml = `${g?`<button class="btn btn-danger" onclick="deleteItem('grade')">Usuń</button>`:''}<button class="btn btn-secondary" onclick="closeModal()">Anuluj</button><button class="btn btn-primary" onclick="saveGrade()">Zapisz</button>`;
+            }
+            if (type === 'attendance') {
+                const a = id ? (data.attendance||[]).find(x => x.id === id) : null;
+                const subj = a ? (data.subjects||[]).find(s => s.id === a.subjectId) : (data.subjects||[])[0];
+                const statusKey = a ? a.status : 'obecnosc';
+                title.textContent = a ? 'Edytuj frekwencję' : 'Dodaj frekwencję';
+                html = createCustomSelect('f-subject','Przedmiot', subj?subj.name:'Wybierz', subj?subj.id:'', 'openSubjectPicker()') +
+                       createCustomSelect('f-status','Status', STATUS_MAP[statusKey], statusKey, 'openStatusPicker()') +
+                    `<div class="form-group"><label>Data</label><input type="date" id="f-date" value="${a?a.date:today()}"></div>`;
+                actHtml = `${a?`<button class="btn btn-danger" onclick="deleteItem('attendance')">Usuń</button>`:''}<button class="btn btn-secondary" onclick="closeModal()">Anuluj</button><button class="btn btn-primary" onclick="saveAttendance()">Zapisz</button>`;
+            }
+            if (type === 'lesson') {
+                const l = id ? (data.lessons||[]).find(x => x.id === id) : null;
+                const dayIdx = l ? l.day : 0;
+                title.textContent = l ? 'Edytuj lekcję' : 'Dodaj lekcję';
+                html = createCustomSelect('f-day','Dzień', DAYS[dayIdx], dayIdx, 'openDayPicker()') +
+                    `<div class="form-group"><label>Godzina</label><input type="time" id="f-time" value="${l?l.time:'08:00'}"></div>
+                     <div class="form-group"><label>Nazwa</label><input type="text" id="f-name" value="${l?escapeHtml(l.name):''}"></div>
+                     <div class="form-group"><label>Sala</label><input type="text" id="f-room" value="${l?escapeHtml(l.room||''):''}"></div>`;
+                actHtml = `${l?`<button class="btn btn-danger" onclick="deleteItem('lesson')">Usuń</button>`:''}<button class="btn btn-secondary" onclick="closeModal()">Anuluj</button><button class="btn btn-primary" onclick="saveLesson()">Zapisz</button>`;
+            }
+            if (type === 'subject') {
+                const s = id ? (data.subjects||[]).find(x => x.id === id) : null;
+                title.textContent = s ? 'Edytuj przedmiot' : 'Dodaj przedmiot';
+                html = `<div class="form-group"><label>Nazwa przedmiotu</label><input type="text" id="f-name" value="${s?escapeHtml(s.name):''}"></div>`;
+                actHtml = `${s?`<button class="btn btn-danger" onclick="deleteItem('subject')">Usuń</button>`:''}<button class="btn btn-secondary" onclick="closeModal()">Anuluj</button><button class="btn btn-primary" onclick="saveSubject()">Zapisz</button>`;
+            }
+            if (type === 'remark') {
+                const r = id ? (data.remarks||[]).find(x => x.id === id) : null;
+                const typeKey = r ? r.type : 'uwaga';
+                const subj = r && r.subjectId ? (data.subjects||[]).find(s => s.id === r.subjectId) : null;
+                title.textContent = r ? 'Edytuj wpis' : 'Dodaj uwagę / pochwałę';
+                html = createCustomSelect('f-rtype','Rodzaj', REMARK_TYPE_MAP[typeKey], typeKey, 'openRemarkTypePicker()') +
+                       createCustomSelect('f-subject','Przedmiot (opcjonalnie)', subj ? subj.name : 'Ogólna / bez przedmiotu', subj ? subj.id : '', 'openSubjectPickerOptional()') +
+                    `<div class="form-group"><label>Data</label><input type="date" id="f-date" value="${r?r.date:today()}"></div>
+                     <div class="form-group"><label>Treść</label><textarea id="f-text" placeholder="Opis…">${r?escapeHtml(r.text||''):''}</textarea></div>
+                     <div class="form-group"><label>Autor (opcjonalnie)</label><input type="text" id="f-author" value="${r?escapeHtml(r.author||''):''}"></div>`;
+                actHtml = `${r?`<button class="btn btn-danger" onclick="deleteItem('remark')">Usuń</button>`:''}<button class="btn btn-secondary" onclick="closeModal()">Anuluj</button><button class="btn btn-primary" onclick="saveRemark()">Zapisz</button>`;
+            }
+            if (type === 'task') {
+                const t = id ? (data.tasks||[]).find(x => x.id === id) : null;
+                const subj = t && t.subjectId ? (data.subjects||[]).find(s => s.id === t.subjectId) : null;
+                const statusKey = t ? (t.status || 'todo') : 'todo';
+                title.textContent = t ? 'Edytuj zadanie' : 'Dodaj zadanie';
+                html = `<div class="form-group"><label>Tytuł</label><input type="text" id="f-title" value="${t?escapeHtml(t.title||''):''}" placeholder="np. Ćwiczenia 5–12"></div>` +
+                       createCustomSelect('f-subject','Przedmiot (opcjonalnie)', subj ? subj.name : 'Ogólne', subj ? subj.id : '', 'openSubjectPickerOptional()') +
+                       createCustomSelect('f-status','Status', statusKey === 'done' ? 'Zrobione' : 'Do zrobienia', statusKey, 'openTaskStatusPicker()') +
+                    `<div class="form-group"><label>Termin</label><input type="date" id="f-due" value="${t&&t.dueDate?t.dueDate:''}"></div>
+                     <div class="form-group"><label>Opis</label><textarea id="f-desc">${t?escapeHtml(t.description||''):''}</textarea></div>`;
+                actHtml = `${t?`<button class="btn btn-danger" onclick="deleteItem('task')">Usuń</button>`:''}<button class="btn btn-secondary" onclick="closeModal()">Anuluj</button><button class="btn btn-primary" onclick="saveTask()">Zapisz</button>`;
+            }
+            if (type === 'test') {
+                const t = id ? (data.tests||[]).find(x => x.id === id) : null;
+                const subj = t && t.subjectId ? (data.subjects||[]).find(s => s.id === t.subjectId) : (data.subjects||[])[0];
+                const typeKey = t ? (t.type || 'sprawdzian') : 'sprawdzian';
+                title.textContent = t ? 'Edytuj sprawdzian' : 'Dodaj sprawdzian';
+                html = createCustomSelect('f-ttype','Rodzaj', TEST_TYPE_MAP[typeKey], typeKey, 'openTestTypePicker()') +
+                       createCustomSelect('f-subject','Przedmiot', subj?subj.name:'Wybierz', subj?subj.id:'', 'openSubjectPicker()') +
+                    `<div class="form-group"><label>Data</label><input type="date" id="f-date" value="${t?t.date:today()}"></div>
+                     <div class="form-group"><label>Tytuł</label><input type="text" id="f-title" value="${t?escapeHtml(t.title||''):''}"></div>
+                     <div class="form-group"><label>Temat</label><input type="text" id="f-topic" value="${t?escapeHtml(t.topic||''):''}"></div>`;
+                actHtml = `${t?`<button class="btn btn-danger" onclick="deleteItem('test')">Usuń</button>`:''}<button class="btn btn-secondary" onclick="closeModal()">Anuluj</button><button class="btn btn-primary" onclick="saveTest()">Zapisz</button>`;
+            }
+            if (type === 'note') {
+                const n = id ? (data.notes||[]).find(x => x.id === id) : null;
+                title.textContent = n ? 'Edytuj notatkę' : 'Dodaj notatkę';
+                html = `<div class="form-group"><label>Tytuł</label><input type="text" id="f-title" value="${n?escapeHtml(n.title||''):''}"></div>
+                     <div class="form-group"><label>Data</label><input type="date" id="f-date" value="${n?n.date:today()}"></div>
+                     <div class="form-group"><label>Treść</label><textarea id="f-content">${n?escapeHtml(n.content||''):''}</textarea></div>`;
+                actHtml = `${n?`<button class="btn btn-danger" onclick="deleteItem('note')">Usuń</button>`:''}<button class="btn btn-secondary" onclick="closeModal()">Anuluj</button><button class="btn btn-primary" onclick="saveNote()">Zapisz</button>`;
+            }
+
+            body.innerHTML = html;
+            actions.innerHTML = actHtml;
+            document.getElementById('modal-overlay').classList.add('open');
+        }
+        function closeModal(e) {
+            if (e && e.target !== document.getElementById('modal-overlay') && e.type === 'click') return;
+            document.getElementById('modal-overlay').classList.remove('open');
+            editingId = null;
+        }
+
+        function openSubjectPicker() {
+            const options = (data.subjects||[]).map(s => ({value:s.id, label:s.name}));
+            if (!options.length) { alert('Najpierw dodaj przedmioty'); return; }
+            openPicker('Wybierz przedmiot', options, getCustomValue('f-subject'), val => {
+                const subj = (data.subjects||[]).find(s => s.id === val);
+                setCustomValue('f-subject', val, subj ? subj.name : '—');
+            });
+        }
+        function openSubjectPickerOptional() {
+            const options = [{value:'', label:'Ogólne / bez przedmiotu'}].concat((data.subjects||[]).map(s => ({value:s.id, label:s.name})));
+            openPicker('Wybierz przedmiot', options, getCustomValue('f-subject') || '', val => {
+                if (!val) setCustomValue('f-subject', '', 'Ogólne / bez przedmiotu');
+                else { const subj = (data.subjects||[]).find(s => s.id === val); setCustomValue('f-subject', val, subj ? subj.name : '—'); }
+            });
+        }
+        function openStatusPicker() {
+            const options = Object.entries(STATUS_MAP).map(([k,v]) => ({value:k, label:v}));
+            openPicker('Wybierz status', options, getCustomValue('f-status')||'obecnosc', val => setCustomValue('f-status', val, STATUS_MAP[val]));
+        }
+        function openDayPicker() {
+            const options = DAYS.map((d,i) => ({value:String(i), label:d}));
+            openPicker('Wybierz dzień', options, getCustomValue('f-day')||'0', val => setCustomValue('f-day', val, DAYS[parseInt(val)]));
+        }
+        function openRemarkTypePicker() {
+            const options = Object.entries(REMARK_TYPE_MAP).map(([k,v]) => ({value:k, label:v}));
+            openPicker('Wybierz rodzaj', options, getCustomValue('f-rtype')||'uwaga', val => setCustomValue('f-rtype', val, REMARK_TYPE_MAP[val]));
+        }
+        function openTaskStatusPicker() {
+            openPicker('Status', [{value:'todo',label:'Do zrobienia'},{value:'done',label:'Zrobione'}], getCustomValue('f-status')||'todo', val => setCustomValue('f-status', val, val==='done'?'Zrobione':'Do zrobienia'));
+        }
+        function openTestTypePicker() {
+            const options = Object.entries(TEST_TYPE_MAP).map(([k,v]) => ({value:k, label:v}));
+            openPicker('Rodzaj', options, getCustomValue('f-ttype')||'sprawdzian', val => setCustomValue('f-ttype', val, TEST_TYPE_MAP[val]));
+        }
+
+        function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+        function today() { return new Date().toISOString().slice(0,10); }
+        function formatDate(d) { if (!d) return '—'; const p = d.split('-'); return p.length === 3 ? `${p[2]}.${p[1]}.${p[0]}` : d; }
+        function escapeHtml(str) { if (!str) return ''; return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+        function escapeAttr(str) { return escapeHtml(str).replace(/'/g,'&#39;'); }
+
+        function saveProfile() {
+            data.profile = { name: document.getElementById('f-name').value.trim(), className: document.getElementById('f-class').value.trim(), schoolYear: document.getElementById('f-year').value.trim(), behaviour: document.getElementById('f-behaviour').value.trim() };
+            saveData(); closeModal(); updateHomeStats();
+        }
+        function saveGrade() {
+            const subjectId = getCustomValue('f-subject');
+            const value = parseFloat(document.getElementById('f-value').value);
+            const weight = parseInt(document.getElementById('f-weight').value) || 1;
+            const date = document.getElementById('f-date').value;
+            const comment = document.getElementById('f-comment').value.trim();
+            if (!subjectId || isNaN(value) || value < 1 || value > 6) { alert('Podaj poprawną ocenę i przedmiot'); return; }
+            if (editingId) { const g = (data.grades||[]).find(x => x.id === editingId); if (g) Object.assign(g, {subjectId, value, weight, date, comment}); }
+            else { if (!data.grades) data.grades = []; data.grades.push({id: uid(), subjectId, value, weight, date, comment}); }
+            saveData(); closeModal(); if (isDesktop()) deskNav(currentDeskView); else renderGrades(); updateHomeStats();
+        }
+        function saveAttendance() {
+            const subjectId = getCustomValue('f-subject');
+            const status = getCustomValue('f-status') || 'obecnosc';
+            const date = document.getElementById('f-date').value;
+            if (!subjectId || !date) { alert('Wybierz przedmiot i datę'); return; }
+            if (editingId) { const a = (data.attendance||[]).find(x => x.id === editingId); if (a) Object.assign(a, {subjectId, status, date}); }
+            else { if (!data.attendance) data.attendance = []; data.attendance.push({id: uid(), subjectId, status, date}); }
+            saveData(); closeModal(); if (isDesktop()) deskNav(currentDeskView); else renderAttendance(); updateHomeStats();
+        }
+        function saveLesson() {
+            const day = parseInt(getCustomValue('f-day') || '0');
+            const time = document.getElementById('f-time').value;
+            const name = document.getElementById('f-name').value.trim();
+            const room = document.getElementById('f-room').value.trim();
+            if (!name || !time) { alert('Podaj nazwę i godzinę'); return; }
+            if (editingId) { const l = (data.lessons||[]).find(x => x.id === editingId); if (l) Object.assign(l, {day, time, name, room}); }
+            else { if (!data.lessons) data.lessons = []; data.lessons.push({id: uid(), day, time, name, room}); }
+            saveData(); closeModal(); if (isDesktop()) deskNav(currentDeskView); else renderTimetable();
+        }
+        function saveSubject() {
+            const name = document.getElementById('f-name').value.trim();
+            if (!name) { alert('Podaj nazwę przedmiotu'); return; }
+            if (editingId) { const s = (data.subjects||[]).find(x => x.id === editingId); if (s) s.name = name; }
+            else { if (!data.subjects) data.subjects = []; data.subjects.push({id: uid(), name}); }
+            saveData(); closeModal(); if (isDesktop()) deskNav(currentDeskView); else renderSubjects(); updateHomeStats();
+        }
+        function saveRemark() {
+            const type = getCustomValue('f-rtype') || 'uwaga';
+            const subjectId = getCustomValue('f-subject') || null;
+            const date = document.getElementById('f-date').value;
+            const text = document.getElementById('f-text').value.trim();
+            const author = document.getElementById('f-author').value.trim();
+            if (!text || !date) { alert('Podaj treść i datę'); return; }
+            if (editingId) { const r = (data.remarks||[]).find(x => x.id === editingId); if (r) Object.assign(r, {type, subjectId: subjectId || null, date, text, author}); }
+            else { if (!data.remarks) data.remarks = []; data.remarks.push({id: uid(), type, subjectId: subjectId || null, date, text, author}); }
+            saveData(); closeModal(); if (isDesktop()) deskNav(currentDeskView); else renderRemarks(); updateHomeStats();
+        }
+        function saveTask() {
+            const title = document.getElementById('f-title').value.trim();
+            const subjectId = getCustomValue('f-subject') || null;
+            const status = getCustomValue('f-status') || 'todo';
+            const dueDate = document.getElementById('f-due').value || null;
+            const description = document.getElementById('f-desc').value.trim();
+            if (!title) { alert('Podaj tytuł zadania'); return; }
+            if (editingId) { const t = (data.tasks||[]).find(x => x.id === editingId); if (t) Object.assign(t, {title, subjectId: subjectId || null, status, dueDate, description}); }
+            else { if (!data.tasks) data.tasks = []; data.tasks.push({id: uid(), title, subjectId: subjectId || null, status, dueDate, description}); }
+            saveData(); closeModal(); if (isDesktop()) deskNav(currentDeskView); else renderTasks(); updateHomeStats();
+        }
+        function saveTest() {
+            const type = getCustomValue('f-ttype') || 'sprawdzian';
+            const subjectId = getCustomValue('f-subject');
+            const date = document.getElementById('f-date').value;
+            const title = document.getElementById('f-title').value.trim();
+            const topic = document.getElementById('f-topic').value.trim();
+            if (!subjectId || !date) { alert('Wybierz przedmiot i datę'); return; }
+            if (editingId) { const t = (data.tests||[]).find(x => x.id === editingId); if (t) Object.assign(t, {type, subjectId, date, title, topic}); }
+            else { if (!data.tests) data.tests = []; data.tests.push({id: uid(), type, subjectId, date, title, topic}); }
+            saveData(); closeModal(); if (isDesktop()) deskNav(currentDeskView); else renderTests(); updateHomeStats();
+        }
+        function saveNote() {
+            const title = document.getElementById('f-title').value.trim();
+            const date = document.getElementById('f-date').value;
+            const content = document.getElementById('f-content').value.trim();
+            if (!title && !content) { alert('Podaj tytuł lub treść'); return; }
+            if (editingId) { const n = (data.notes||[]).find(x => x.id === editingId); if (n) Object.assign(n, {title, date, content}); }
+            else { if (!data.notes) data.notes = []; data.notes.push({id: uid(), title, date, content}); }
+            saveData(); closeModal(); if (isDesktop()) deskNav(currentDeskView); else renderNotes(); updateHomeStats();
+        }
+        function deleteItem(type) {
+            if (!editingId) return;
+            performDelete(editingId, type);
+            closeModal();
+            if (isDesktop()) deskNav(currentDeskView);
+            else {
+                if (type === 'grade') renderGrades();
+                else if (type === 'attendance') renderAttendance();
+                else if (type === 'lesson') renderTimetable();
+                else if (type === 'subject') renderSubjects();
+                else if (type === 'remark') renderRemarks();
+                else if (type === 'task') renderTasks();
+                else if (type === 'test') renderTests();
+                else if (type === 'note') renderNotes();
+            }
+            updateHomeStats();
+        }
+
+        function editGrade(id) { openModal('grade', id); }
+        function editAttendance(id) { openModal('attendance', id); }
+        function editLesson(id) { openModal('lesson', id); }
+        function editSubject(id) { openModal('subject', id); }
+        function editRemark(id) { openModal('remark', id); }
+        function editTask(id) { openModal('task', id); }
+        function editTest(id) { openModal('test', id); }
+        function editNote(id) { openModal('note', id); }
+
+        updateHomeStats();
+        if (isDesktop()) deskNav('home');
+
+        window.addEventListener('resize', () => {
+            if (isDesktop() && !document.querySelector('.desk-view.active')) deskNav(currentDeskView || 'home');
+        });
+
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') {
+                if (document.getElementById('picker-overlay').classList.contains('open')) closePicker();
+                else closeModal({target: document.getElementById('modal-overlay')});
+            }
+        });
+    </script>
+</body>
+</html>
